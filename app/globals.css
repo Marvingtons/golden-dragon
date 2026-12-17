@@ -17,7 +17,10 @@
   --gold-lo: #e08d16;
   --orange: #e8641e;    /* primary buttons */
   --green: #2fb46e;     /* the nav's open-now dot, nothing else */
+  --seal: #c7362c;      /* the afternoon dial's seals, nothing else */
   --white: #ffffff;
+  /* The page gutter: where headings and copy start, as in the hero. */
+  --gutter: max(20px, 5vw);
 }
 
 @layer base {
@@ -75,6 +78,85 @@ html.preload .preloader { display: block; }
 html.preload { overflow: hidden; scrollbar-gutter: stable; }
 /* Otherwise <body> turns into a second scroll container and reserves a gutter of its own. */
 html.preload body { overflow: visible; }
+
+/* The afternoon dial (components/sections/Dial.tsx). The box is 2.4 ring radii wide; everything in
+   it is placed in percentages of the box. Kept out of the layers for the same reason as above. */
+.dial { position: relative; aspect-ratio: 1; isolation: isolate; }
+.dial-disc { position: absolute; left: 21.667%; top: 21.667%; width: 56.667%; height: 56.667%; border-radius: 50%; overflow: hidden; background: var(--navy-soft); isolation: isolate; z-index: 1; }
+/* Each stop's media opens as a circle from the disc's edge nearest its medallion (--ox, --oy). */
+.dial-layer { position: absolute; inset: 0; }
+.dial-fin { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--navy); }
+.dial-cap { position: absolute; z-index: 2; left: 41.25%; top: -.42%; width: 17.5%; transform-origin: 50% 90%; }
+.dial-arm { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.dial-tip {
+  position: absolute; left: 50%; top: 8.333%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: #fff6cf; box-shadow: 0 0 0 4px rgba(253, 189, 51, .35), 0 0 22px 8px rgba(253, 189, 51, .55);
+}
+/* Medallions sit on the ring like numerals. Before their time: small, dimmed, desaturated. Reached
+   ("got"): full size, color, a gold outline and a red seal. Current ("act"): larger, white outline,
+   label. Transforms and opacity only. */
+.med {
+  position: absolute; width: 14.17%; aspect-ratio: 1; margin: -7.08% 0 0 -7.08%; border-radius: 50%;
+  z-index: 2; padding: 0; border: 0; background: none; cursor: pointer; transform: scale(.8);
+  transition: transform .5s cubic-bezier(.2, 1.5, .4, 1);
+}
+span.med { cursor: default; }
+.med[data-state="got"] { transform: scale(1); }
+.med[data-state="act"] { transform: scale(1.22); }
+button.med:hover, button.med:focus-visible { transform: scale(1.12); }
+button.med[data-state="act"]:hover, button.med[data-state="act"]:focus-visible { transform: scale(1.26); }
+.med:focus-visible { outline: 3px solid var(--white); outline-offset: 6px; }
+.med-photo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.med-dim { filter: grayscale(.7) brightness(.6); }
+.med-color { opacity: 0; transition: opacity .5s; }
+.med-ring { position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity .4s; }
+.med-dim::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18); }
+.med-gold { box-shadow: 0 0 0 2px var(--gold); }
+.med-white { box-shadow: 0 0 0 3px var(--white), 0 10px 28px rgba(0, 0, 0, .4); }
+.med[data-state="got"] .med-color, .med[data-state="act"] .med-color, .med[data-state="got"] .med-gold { opacity: 1; }
+.med[data-state="act"] .med-white { opacity: 1; }
+.seal { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 18%; background: var(--seal); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.seal svg { width: 74%; height: 74%; fill: var(--white); }
+.med-seal { position: absolute; right: -14%; bottom: -10%; width: 46%; opacity: 0; transform: rotate(-8deg) scale(2.2); }
+.med[data-state="got"] .med-seal, .med[data-state="act"] .med-seal {
+  opacity: 1; transform: rotate(-8deg) scale(1);
+  transition: transform .26s cubic-bezier(.3, 0, .2, 1.3) .18s, opacity .12s linear .18s;
+}
+.med-lab {
+  position: absolute; left: 50%; top: 106%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #c9d1e4;
+  /* A navy pill, so the label reads where it crosses the center photo. */
+  padding: 3px 8px 3px 9px; border-radius: 99px; background: rgba(14, 23, 48, .82);
+  opacity: 0; transition: opacity .3s;
+}
+button.med:hover .med-lab, button.med:focus-visible .med-lab, .med[data-state="act"] .med-lab { opacity: 1; }
+
+/* The pinned afternoon scene. --R is the ring's radius, (--cx, --cy) the dial's center. The cap
+   stays below the nav pill (it ends 72px down) at every height from 700px. */
+.afternoon-scene {
+  --R: min(33svh, 20vw);
+  --cx: max(calc(var(--R) * 1.22 + var(--gutter)), 28vw);
+  --cy: max(calc(50svh + 34px), calc(96px + var(--R) * 1.21));
+}
+.afternoon-scene .dial { position: absolute; left: calc(var(--cx) - var(--R) * 1.2); top: calc(var(--cy) - var(--R) * 1.2); width: calc(var(--R) * 2.4); }
+.afternoon-side { position: absolute; right: var(--gutter); top: 0; bottom: 0; width: min(38vw, 500px); display: flex; flex-direction: column; justify-content: center; }
+.afternoon-dusk { background: radial-gradient(120% 90% at 18% 110%, rgba(232, 100, 30, .32), rgba(232, 100, 30, 0) 60%), linear-gradient(var(--navy), #101a34); }
+.digit { display: inline-block; height: 1em; overflow: hidden; }
+.digit > span { display: block; transition: transform .22s cubic-bezier(.3, .8, .3, 1); }
+.digit b { display: block; height: 1em; font-weight: inherit; }
+.stop-card { grid-area: 1 / 1; opacity: 0; transform: translateY(18px); transition: opacity .35s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
+.stop-card[data-on] { opacity: 1; transform: none; transition-delay: .12s; }
+.stop-card .seal { width: 46px; flex: none; transform: rotate(-6deg); border-radius: 9px; }
+@media (max-width: 820px) {
+  .afternoon-scene {
+    --R: min(36vw, 18svh);
+    --cx: 50vw;
+    --cy: calc(max(10svh, 84px) + var(--R) * 1.21);
+  }
+  .afternoon-side { left: var(--gutter); width: auto; top: calc(var(--cy) + var(--R) * 1.22 + 22px); bottom: auto; display: block; }
+  .afternoon-scene .med-lab { display: none; }
+  .stop-card .seal { width: 36px; }
+}
 
 /* The hero scrim (rgba of --navy-deep, which color-mix cannot fade by stop): dense under the copy
    at the bottom left and clear by about 65% across, so the faces on the right stay bright, plus a

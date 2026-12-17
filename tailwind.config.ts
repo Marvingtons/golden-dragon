@@ -33,7 +33,7 @@ const config: Config = {
         body: ["var(--font-body)", '"Helvetica Neue"', "Arial", "sans-serif"],
       },
       // How far color blocks, cards and photo frames sit in from the page edge.
-      spacing: { edge: "max(12px, 1.5vw)" },
+      spacing: { edge: "max(12px, 1.5vw)", gutter: "var(--gutter)" },
       borderRadius: { block: "28px", frame: "24px", photo: "20px" },
       backgroundImage: {
         // Placeholder tones for photo slots without a src.

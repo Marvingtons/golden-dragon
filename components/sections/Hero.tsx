@@ -375,7 +375,7 @@ export function Hero() {
         <div data-film-veil aria-hidden="true" className="absolute inset-0 bg-navy opacity-0 [will-change:opacity]" />
       </div>
 
-      <div data-hero-copy className="absolute inset-x-[5vw] bottom-[8vh] z-[3] text-white">
+      <div data-hero-copy className="absolute inset-x-gutter bottom-[8vh] z-[3] text-white">
         <HeroHeadline onHighlightEnter={() => replay.current()} />
         <p data-intro data-hero-body className="mt-[max(4.5vh,40px)] max-w-[440px] text-[17px] font-medium leading-[1.45]">
           {hero.body}

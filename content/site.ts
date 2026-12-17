@@ -224,20 +224,36 @@ export const values = {
   ] as readonly ValuePanel[],
 } as const;
 
+/** "18:00" to "6:00 PM". */
+const clockLabel = (t: string) => {
+  const [h = 0, m = 0] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
 export const statement = {
   ariaLabel: "What we do",
-  lines: [
-    "We collect your child",
-    "from school, finish",
-    "the homework and",
-    "fill what is left",
-    "with things worth talking",
-    "about at dinner.",
+  kicker: "Every school day",
+  /** One sentence. Read whole by assistive tech; the reveal lights it word by word. */
+  sentence:
+    "We collect your child from school, finish the homework and fill what is left with things worth talking about at dinner.",
+  /** A small photo opens inside the sentence after each of these words. Decorative: empty alt. */
+  pills: [
+    { after: "school,", src: "/img/row-pickup.jpg", position: "80% center" },
+    { after: "homework", src: "/img/row-homework.jpg", position: "center" },
+  ],
+  /** The closing phrase, painted with a brush stroke as the reveal ends. Must end `sentence`. */
+  mark: "talking about at dinner.",
+  /** Under the sentence once it has been read. `lead` is set bold. */
+  facts: [
+    { lead: "Pickup", rest: "from school" },
+    { lead: "Homework", rest: "first" },
+    { lead: "Home", rest: `by ${clockLabel(business.hours[0].closes)}` },
   ],
 } as const;
 
 export const fullPhoto = {
   ariaLabel: "Photograph",
+  kicker: "Sorrento Valley",
   title: ["Where the afternoon", "happens."],
   photo: {
     src: "/img/full.jpg",
@@ -245,8 +261,9 @@ export const fullPhoto = {
     label: "Full-screen photo",
     shot: "Wide shot of the main room in full swing, late afternoon light",
     tone: "dusk",
-    // Cover-fit in an 80vh frame: tall screens are sized by height.
-    sizes: "(max-aspect-ratio: 6/5) 120vh, 97vw",
+    // Anchored low and a little left, so the faces stay above the headline at the bottom left.
+    position: "40% 100%",
+    sizes: "100vw",
   } as PhotoSlot,
 } as const;
 
@@ -254,17 +271,31 @@ export type AfternoonPart = {
   readonly title: string;
   readonly body: string;
   readonly photo: PhotoSlot;
+  /** The red seal stamped on the stop's medallion in the dial: one character and what it stands for. */
+  readonly seal: { readonly char: string; readonly meaning: string };
+  /** A muted loop in public/clips (no extension), played in the dial while this stop is current. */
+  readonly clip?: string;
 };
 
 export const afternoon = {
   title: "Four parts, every school day.",
+  kicker: "A day at HWGD",
+  /** The dial's last card, once 6:00 has passed. */
+  // draft copy, confirm with client
+  finale: {
+    title: "That is a day at HWGD.",
+    body: "Five stops, every school day, with the same people looking after your child.",
+    tour: { label: "Book a tour", href: "#visit" },
+  },
   /** The clock runs from the first stop's time to the last. */
   // sample times, confirm with client
   times: ["14:30", "15:15", "16:15", "17:00", "18:00"],
   /** One stop per time, in order. */
+  // Seal characters: confirm characters with client
   parts: [
     {
       title: "Pickup",
+      seal: { char: "接", meaning: "Pickup" },
       body: "Our bus meets your child at school dismissal. Staff check every student in when they arrive.",
       photo: {
         src: "/img/row-pickup.jpg",
@@ -278,6 +309,8 @@ export const afternoon = {
     },
     {
       title: "Homework",
+      seal: { char: "学", meaning: "Homework" },
+      clip: "/clips/clip-homework",
       body: "Grade-level homework help and tutoring come first, so evenings at home stay free.",
       photo: {
         src: "/img/row-homework.jpg",
@@ -290,6 +323,7 @@ export const afternoon = {
     },
     {
       title: "Enrichment",
+      seal: { char: "艺", meaning: "Enrichment" },
       body: "Twelve classes to choose from, including Chinese, chess, robotics and acting. Most welcome beginners.",
       photo: {
         src: "/img/row-enrichment.jpg",
@@ -302,6 +336,8 @@ export const afternoon = {
     },
     {
       title: "Movement",
+      seal: { char: "武", meaning: "Movement" },
+      clip: "/clips/clip-movement",
       body: "Martial arts, acrobatics, dance and conditioning, then parent pickup before 6:00 PM.",
       photo: {
         src: "/img/row-movement.jpg",
@@ -316,6 +352,8 @@ export const afternoon = {
     // draft copy, confirm with client. Stand-in photo: a still from the spare staff clip.
     {
       title: "Parent pickup",
+      seal: { char: "归", meaning: "Home time" },
+      clip: "/clips/clip-staff",
       body: "Parents collect their child by 6:00 PM, and staff sign every student out.",
       photo: {
         src: "/clips/clip-staff.jpg",

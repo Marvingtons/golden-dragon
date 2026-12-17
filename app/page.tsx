@@ -6,7 +6,6 @@ import { CircleWipe } from "@/components/gold/CircleWipe";
 import { Marquee } from "@/components/sections/Marquee";
 import { Afternoon } from "@/components/sections/Afternoon";
 import { Classes } from "@/components/sections/Classes";
-import { FullPhoto } from "@/components/sections/FullPhoto";
 import { Hero } from "@/components/sections/Hero";
 import { MeasureScenes } from "@/components/sections/MeasureScenes";
 import { Motto } from "@/components/sections/Motto";
@@ -43,7 +42,6 @@ export default function HomePage() {
         <Statement />
       </CircleWipe>
       <div className="flex flex-col gap-[6vh] pb-edge">
-        <FullPhoto />
         <Afternoon />
         <Numbers />
         <Programs />

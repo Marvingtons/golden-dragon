@@ -1,244 +1,387 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CircleReveal } from "@/components/gold/CircleReveal";
-import { drawRing, Ring } from "@/components/gold/Ring";
+import { useRef } from "react";
+import { ButtonLink } from "@/components/ButtonLink";
 import { Lines } from "@/components/Lines";
 import { Photo } from "@/components/Photo";
-import { afternoon } from "@/content/site";
-import { CLOCK, gsap, motionOK, RISE, useGSAP } from "@/lib/motion";
+import { useLenisRef } from "@/components/SmoothScroll";
+import { afternoon, fullPhoto } from "@/content/site";
+import { gsap, IRIS, MOTION, RISE, useGSAP } from "@/lib/motion";
+import { Dial, FIRST, fraction, LAST, PARTS, paintOffset, Seal, STOPS, timeLabel, A0, SWEEP } from "./Dial";
 
-/** "14:30" to minutes after midnight. */
-const toMinutes = (t: string) => {
-  const [h = 0, m = 0] = t.split(":").map(Number);
-  return h * 60 + m;
-};
-/** Minutes after midnight to "2:30 PM". */
-const label = (min: number) => {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
+/**
+ * The scene's beats, as fractions of its scroll. The photo closes into the dial's center between
+ * CLOSE[0] and CLOSE[1]; the clock runs 2:30 to 6:00 between CLOCK[0] and CLOCK[1]; 6:00 has its
+ * moment, then the finale takes the last 10%.
+ */
+const CLOSE = [0.09, 0.24] as const;
+const CLOCK = [0.27, 0.82] as const;
+const FINALE = 0.9;
+/** Screens of scrolling the pin holds for: wide, and below 820px. */
+const LENGTH = { wide: 5.4, narrow: 3.8 };
+const NARROW = "(max-width: 820px)";
 
-const STOPS = afternoon.times.map(toMinutes);
-const FIRST = STOPS[0] ?? 0;
-const LAST = STOPS[STOPS.length - 1] ?? FIRST;
-const SPAN = Math.max(1, LAST - FIRST);
-/** Where along the afternoon a stop falls, 0 to 1. */
-const fraction = (min: number) => (min - FIRST) / SPAN;
+/** Scene progress at a time of the afternoon. */
+const atTime = (min: number) => CLOCK[0] + fraction(min) * (CLOCK[1] - CLOCK[0]);
 
-/** The pinned scroll runs this many screens. */
-const LENGTH = "+=300%";
-/** The clock holds at the first time for the first 3% of the scroll and at 6:00 for the last 10%. */
-const RUN = [0.03, 0.9] as const;
-
-/** One digit of the readout: a column of 0 to 9 behind a one-line mask. */
-function Digit({ col }: { col: (el: HTMLSpanElement | null) => void }) {
+/** One digit of the readout: a strip of 0 to 9 behind a one-line window. */
+function Digit() {
   return (
-    <span className="inline-block h-[1em] overflow-hidden">
-      <span ref={col} className="block">
+    <span className="digit">
+      <span data-digit>
         {Array.from({ length: 10 }, (_, d) => (
-          <span key={d} className="block h-[1em]">
-            {d}
-          </span>
+          <b key={d}>{d}</b>
         ))}
       </span>
     </span>
   );
 }
 
+/** The photo with the headline over it: the scene's first frame, and a plain section without motion. */
+function Band() {
+  return (
+    <>
+      <div data-band-photo className="absolute inset-0">
+        {/* Taller than the screen and anchored to the bottom: the front row's faces sit above the
+            headline at every width. */}
+        <Photo photo={fullPhoto.photo} className="absolute inset-x-0 bottom-0 top-[-30%]" />
+      </div>
+      {/* Navy from the bottom left, under the headline, clear of the faces. */}
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top_right,rgba(14,23,48,.88),rgba(14,23,48,.2)_50%,rgba(14,23,48,0)_70%)]" />
+      <div data-band-copy className="absolute inset-x-gutter bottom-[11vh] text-white">
+        <p className="lab mb-[2.4vh] text-gold-hi">{fullPhoto.kicker}</p>
+        <h2 className="max-w-[9em] text-[clamp(40px,7vw,112px)]">
+          <Lines lines={fullPhoto.title} />
+        </h2>
+      </div>
+    </>
+  );
+}
+
 /**
- * The afternoon clock. From 768px with motion, the section pins for three screens of scrolling:
- * a digital time readout rolls from the first stop to the last inside a gold ring that fills
- * across the same range, and each stop's photo opens over the last through a circle, with its
- * title and copy beside it. Scrubbed, so it all reverses. Below 768px, or without motion, the
- * stops are stacked cards, each with a small ring showing how far through the afternoon it is.
+ * "Where the afternoon happens." and the afternoon clock, one pinned scene with motion at every
+ * width. The photo fills the screen, then closes into a circle that lands as the dial's center
+ * disc while the dial and the readout arrive around it. Then the afternoon runs from 2:30 to
+ * 6:00: a brushed gold ring is painted on, each stop's medallion is stamped with its red seal as
+ * it is reached, its photo opens in the center, the time rolls and the card beside it changes.
+ * Finally the center becomes the HWGD mark. One scrubbed timeline, so it all reverses.
+ *
+ * Without motion: the photo as a plain section, then the stops as a list beside the finished dial.
  */
 export function Afternoon() {
-  const root = useRef<HTMLElement>(null);
-  const ring = useRef<SVGCircleElement>(null);
-  const cols = useRef<(HTMLSpanElement | null)[]>([]);
-  const texts = useRef<(HTMLDivElement | null)[]>([]);
-  const [active, setActive] = useState(0);
-  const parts = afternoon.parts.slice(0, STOPS.length);
+  const root = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLElement>(null);
+  const lenisRef = useLenisRef();
+  /** Scrolls to a stop (or past the last one to the finale). Set while the scene runs. */
+  const goto = useRef<(i: number) => void>(() => undefined);
 
   useGSAP(
     () => {
-      gsap.matchMedia().add(CLOCK, () => {
-        const shown = [-1, -1, -1];
-        const roll = (slot: number, digit: number) => {
-          if (shown[slot] === digit) return;
-          const col = cols.current[slot];
-          if (!col) return;
-          // The first call places the digit; later ones roll it.
-          if (shown[slot] === -1) gsap.set(col, { yPercent: -10 * digit });
-          else gsap.to(col, { yPercent: -10 * digit, duration: 0.45, ease: "power3.out", overwrite: true });
-          shown[slot] = digit;
-        };
-        let current = 0;
-        const update = (p: number) => {
-          const t = Math.min(1, Math.max(0, (p - RUN[0]) / (RUN[1] - RUN[0])));
-          const min = FIRST + t * SPAN;
-          drawRing(ring.current, t);
-          // The readout moves in five-minute steps, so the digits roll rather than flicker.
-          const shownMin = Math.round(min / 5) * 5;
-          const m = shownMin % 60;
-          roll(0, Math.floor(shownMin / 60) % 12 || 12);
-          roll(1, Math.floor(m / 10));
-          roll(2, m % 10);
-          let stop = 0;
-          STOPS.forEach((s, i) => {
-            if (min >= s - 0.5) stop = i;
-          });
-          if (stop !== current) {
-            current = stop;
-            setActive(stop);
-          }
+      gsap.matchMedia().add({ motion: MOTION, narrow: NARROW }, (context) => {
+        const { motion, narrow } = context.conditions as { motion: boolean; narrow: boolean };
+        const el = scene.current;
+        if (!motion || !el) return;
+        const q = <E extends Element>(s: string) => el.querySelector<E>(s);
+        const qa = <E extends Element>(s: string) => gsap.utils.toArray<E>(s, el);
+        const band = q<HTMLElement>("[data-band]");
+        const bandPhoto = q<HTMLElement>("[data-band-photo]");
+        const bandCopy = q<HTMLElement>("[data-band-copy]");
+        const disc = q<HTMLElement>("[data-disc]");
+        const paint = q<SVGCircleElement>("[data-paint]");
+        const arm = q<HTMLElement>("[data-tip-arm]");
+        const cap = q<HTMLElement>("[data-cap]");
+        const fin = q<HTMLElement>("[data-fin]");
+        const side = q<HTMLElement>("[data-side]");
+        const dusk = q<HTMLElement>("[data-dusk]");
+        if (!band || !bandPhoto || !bandCopy || !disc || !paint || !arm || !cap || !fin || !side || !dusk) return;
+        const ring = q("[data-ring]");
+        const meds = qa<HTMLElement>("[data-med]");
+        const layers = qa<HTMLElement>("[data-layer]");
+        const clips = layers.map((l) => l.querySelector<HTMLVideoElement>("video"));
+        const cards = qa<HTMLElement>("[data-card]");
+        const fills = qa<HTMLElement>("[data-fill]");
+        const digits = qa<HTMLElement>("[data-digit]");
+
+        // Starting state: nothing reached, ring unpainted, the disc empty.
+        meds.forEach((m) => m.setAttribute("data-state", "idle"));
+        gsap.set(paint, { strokeDashoffset: paintOffset(0) });
+        gsap.set(layers, { clipPath: "circle(0% at 50% 50%)" });
+        gsap.set(fin, { opacity: 0 });
+        gsap.set(fin.firstElementChild, { scale: 0.92 });
+        gsap.set([ring, cap, ...meds], { opacity: 0 });
+        gsap.set(fills, { scaleX: 0 });
+        gsap.set(side, { opacity: 0, x: 36 });
+        gsap.set(dusk, { opacity: 0 });
+
+        // Where the photo lands: the disc's center and radius, in the scene's coordinates.
+        const target = () => {
+          const s = el.getBoundingClientRect();
+          const d = disc.getBoundingClientRect();
+          const x = d.left - s.left + d.width / 2;
+          const y = d.top - s.top + d.height / 2;
+          const cover = Math.hypot(Math.max(x, s.width - x), Math.max(y, s.height - y)) + 30;
+          return { x, y, r: d.width / 2, cover };
         };
 
-        const state = { p: 0 };
-        update(0);
-        gsap.to(state, {
-          p: 1,
-          ease: "none",
-          onUpdate: () => update(state.p),
-          // pinSpacing is explicit: ScrollTrigger turns it off by default inside a flex parent.
-          scrollTrigger: { trigger: root.current, start: "top top", end: LENGTH, pin: true, pinSpacing: true, scrub: 0.5 },
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: el,
+            start: "top top",
+            end: () => `+=${window.innerHeight * (narrow ? LENGTH.narrow : LENGTH.wide)}`,
+            pin: true,
+            // Explicit: ScrollTrigger turns pin spacing off by default inside a flex parent.
+            pinSpacing: true,
+            scrub: 0.8,
+            invalidateOnRefresh: true,
+            onToggle: (self) => playClip(self.isActive ? current : -1),
+          },
+          onUpdate: () => update(tl.progress()),
         });
+
+        // 1. The photo closes into a circle onto the disc, settling from 1.12 scale; the headline
+        // fades and rises out first.
+        tl.fromTo(
+          band,
+          { clipPath: () => { const t = target(); return `circle(${t.cover}px at ${t.x}px ${t.y}px)`; } },
+          { clipPath: () => { const t = target(); return `circle(${t.r}px at ${t.x}px ${t.y}px)`; }, duration: CLOSE[1] - CLOSE[0], ease: "power3.inOut" },
+          CLOSE[0],
+        )
+          .fromTo(bandPhoto, { scale: 1.12 }, { scale: 1, duration: CLOSE[1] }, 0)
+          .to(bandCopy, { opacity: 0, y: -30, duration: 0.06 }, 0.03)
+          // 2. The dial and the readout arrive around the landing spot.
+          .to([ring, cap, ...meds], { opacity: 1, duration: 0.06 }, CLOSE[1] - 0.06)
+          .to(side, { opacity: 1, x: 0, duration: 0.09, ease: "power2.out" }, CLOSE[1] - 0.08)
+          // 3. Handoff: the photo cross-fades to the first stop's media in the disc.
+          .to(band, { autoAlpha: 0, duration: 0.035 }, CLOSE[1]);
+
+        // 4. The afternoon: the ring is painted, the tip rides its leading end, the dusk rises.
+        const run = CLOCK[1] - CLOCK[0];
+        tl.fromTo(paint, { strokeDashoffset: paintOffset(0) }, { strokeDashoffset: paintOffset(1), duration: run, autoRound: false }, CLOCK[0])
+          .fromTo(arm, { rotate: A0 + 90 }, { rotate: A0 + SWEEP + 90, duration: run }, CLOCK[0])
+          .to(arm, { opacity: 1, duration: 0.02 }, CLOSE[1])
+          .to(arm, { opacity: 0, duration: 0.02 }, FINALE - 0.02)
+          .to(dusk, { opacity: 1, duration: run }, CLOCK[0]);
+        // Each segment fills from its stop to the next; the last one as 6:00 is reached.
+        fills.forEach((fill, i) => {
+          const from = atTime(STOPS[i] ?? FIRST);
+          const to = i < STOPS.length - 1 ? atTime(STOPS[i + 1] ?? LAST) : from + 0.012;
+          tl.to(fill, { scaleX: 1, duration: to - from }, from);
+        });
+        // 5. The finale: the disc becomes the HWGD mark, as the preloader's closed ring.
+        tl.to(fin, { opacity: 1, duration: 0.03 }, FINALE)
+          .to(fin.firstElementChild, { scale: 1, duration: 0.05, ease: "back.out(2)" }, FINALE)
+          .set({}, {}, 1);
+
+        // Discrete beats, driven from the scroll position: the stop, the time, the card.
+        let current = -2;
+        let card = -1;
+        let tip = 0;
+        const shownDigits = [-1, -1, -1];
+        const setDigit = (slot: number, n: number) => {
+          if (shownDigits[slot] === n) return;
+          shownDigits[slot] = n;
+          const strip = digits[slot];
+          if (strip) strip.style.transform = `translateY(${-n}em)`;
+        };
+        function playClip(i: number) {
+          clips.forEach((v, n) => {
+            if (!v) return;
+            if (n === i && !document.hidden) void v.play().catch(() => undefined);
+            else v.pause();
+          });
+        }
+        const showStop = (i: number, p: number) => {
+          // The new media opens as a circle from the disc's edge nearest its medallion.
+          if (i >= 0) {
+            const layer = layers[i];
+            const media = layer?.firstElementChild;
+            if (layer && media) {
+              const o = `${layer.style.getPropertyValue("--ox")} ${layer.style.getPropertyValue("--oy")}`;
+              gsap.set(layer, { zIndex: 2 + (tip += 1) });
+              gsap.fromTo(layer, { clipPath: `circle(0% at ${o})` }, { clipPath: `circle(150% at ${o})`, duration: 0.9, ease: IRIS, overwrite: true });
+              gsap.fromTo(media, { scale: 1.12 }, { scale: 1, duration: 1.4, ease: RISE, overwrite: true });
+            }
+          } else {
+            gsap.set(layers, { clipPath: "circle(0% at 50% 50%)" });
+          }
+          // The cap tips and settles each time a stop is reached.
+          if (p > CLOSE[1])
+            gsap.fromTo(cap, { rotate: tip % 2 ? 9 : -9 }, { rotate: 0, duration: 0.5, ease: "back.out(3)", overwrite: true });
+          playClip(i);
+        };
+
+        function update(p: number) {
+          const f = Math.min(1, Math.max(0, (p - CLOCK[0]) / (CLOCK[1] - CLOCK[0])));
+          const min = Math.round(FIRST + f * (LAST - FIRST));
+          const h = Math.floor(min / 60) % 12 || 12;
+          setDigit(0, h % 10);
+          setDigit(1, Math.floor((min % 60) / 10));
+          setDigit(2, min % 10);
+
+          const done = p >= FINALE;
+          let stop = -1;
+          if (p >= CLOSE[1]) STOPS.forEach((s, i) => void (FIRST + f * (LAST - FIRST) >= s - 1.5 && (stop = i)));
+          if (stop !== current) {
+            current = stop;
+            showStop(stop, p);
+          }
+          meds.forEach((m, i) => m.setAttribute("data-state", i <= stop ? (i === stop && !done ? "act" : "got") : "idle"));
+          const c = done ? cards.length - 1 : Math.max(stop, 0);
+          if (c !== card) {
+            card = c;
+            cards.forEach((el, i) => {
+              el.toggleAttribute("data-on", i === c);
+              el.inert = i !== c;
+            });
+          }
+        }
+        update(0);
+
+        goto.current = (i: number) => {
+          const st = tl.scrollTrigger;
+          if (!st) return;
+          const p = i >= STOPS.length ? (FINALE + 1) / 2 : atTime(STOPS[i] ?? FIRST) + 0.006;
+          const y = st.start + p * (st.end - st.start);
+          const lenis = lenisRef?.current;
+          if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+          else window.scrollTo({ top: y, behavior: "smooth" });
+        };
+
         return () => {
-          drawRing(ring.current, 0);
-          setActive(0);
+          goto.current = () => undefined;
+          playClip(-1);
+          meds.forEach((m) => m.setAttribute("data-state", "got"));
+          cards.forEach((el, i) => {
+            el.toggleAttribute("data-on", i === cards.length - 1);
+            el.inert = i !== cards.length - 1;
+          });
+          digits.forEach((d) => (d.style.transform = ""));
+          // Only what GSAP set: the medallions' positions and the layers' origins are React's.
+          gsap.set([band, bandPhoto, bandCopy, layers, layers.map((l) => l.firstElementChild), fin, fin.firstElementChild, ring, cap, meds, fills, side, dusk, arm], {
+            clearProps: "opacity,visibility,transform,clipPath,zIndex",
+          });
+          gsap.set(paint, { strokeDashoffset: paintOffset(1) });
         };
       });
     },
     { scope: root },
   );
 
-  // Each stop's time, title and copy rise through their masks as it becomes the current one.
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const layer = texts.current[active];
-    if (!layer || !motionOK()) return;
-    gsap.fromTo(
-      layer.querySelectorAll("[data-mask-in]"),
-      { yPercent: 105 },
-      { yPercent: 0, duration: 0.7, ease: RISE, stagger: 0.06, overwrite: true },
-    );
-  }, [active]);
-
   return (
-    <section id="afternoon" ref={root} className="scroll-mt-[3vh] px-edge anim:md:py-edge">
-      {/* The clock: from 768px with motion. */}
-      <div
+    <div id="afternoon" ref={root} className="scroll-mt-0">
+      {/* The pinned scene: with motion, at every width. */}
+      <section
+        ref={scene}
         data-dark
-        className="hidden h-[calc(100svh_-_2_*_max(12px,1.5vw))] min-h-[560px] grid-cols-2 gap-[4vw] rounded-block bg-navy px-[4.5vw] py-[7vh] text-white anim:md:grid"
+        aria-labelledby="afternoon-title"
+        className="afternoon-scene relative hidden h-[100svh] min-h-[560px] overflow-hidden bg-navy text-white anim:block"
       >
-        {/* Read in order by assistive tech; the scrubbed scene below is decoration. */}
+        <div data-dusk aria-hidden="true" className="afternoon-dusk absolute inset-0" />
+
+        <Dial onPick={(i) => goto.current(i)} />
+
+        <div className="afternoon-side">
+          <div data-side>
+            <h2 id="afternoon-title" className="font-body text-[15px] font-medium tracking-normal text-white/55">
+              {afternoon.title}
+            </h2>
+            <p className="lab mt-2 text-gold-hi">{afternoon.kicker}</p>
+            {/* The time, for sight only: each stop's time is in its card's screen-reader text. */}
+            <div
+              aria-hidden="true"
+              className="my-[2.4vh] flex items-baseline font-display text-[clamp(64px,9.6vw,156px)] font-medium leading-none tracking-[-.04em] [font-variant-numeric:tabular-nums] max-[820px]:my-[1.4vh] max-[820px]:text-[17vw]"
+            >
+              <Digit />
+              <span>:</span>
+              <Digit />
+              <Digit />
+              <small className="ml-[.6em] font-body text-[.17em] font-bold tracking-[.2em] text-[#aeb8d2]">PM</small>
+            </div>
+            <div className="grid min-h-[11.5em] max-[820px]:min-h-[10.5em]">
+              {PARTS.map((part, i) => (
+                // Read once, in order, from the list at the end of the scene.
+                <div key={part.title} data-card aria-hidden="true" className="stop-card">
+                  <div className="flex items-center gap-3.5">
+                    <Seal part={part} />
+                    <p className="font-display text-[clamp(26px,3.2vw,50px)] font-medium leading-[.95] tracking-[-.035em]">{part.title}</p>
+                  </div>
+                  <p className="mt-3 max-w-[26em] text-[17px] leading-[1.5] text-white/80 max-[820px]:mt-2 max-[820px]:text-[15px]">
+                    {part.body}
+                  </p>
+                </div>
+              ))}
+              <div data-card data-on className="stop-card">
+                <h3 className="text-[clamp(26px,3.2vw,50px)]">{afternoon.finale.title}</h3>
+                <p className="mt-3 max-w-[26em] text-[17px] leading-[1.5] text-white/80 max-[820px]:mt-2 max-[820px]:text-[15px]">
+                  {afternoon.finale.body}
+                </p>
+                <div className="mt-5">
+                  <ButtonLink link={afternoon.finale.tour} size="sm" />
+                </div>
+              </div>
+            </div>
+            {/* Mouse shortcut to each stop; the medallions are the keyboard's way in. */}
+            <div aria-hidden="true" className="mt-[2vh] flex gap-1.5">
+              {PARTS.map((part, i) => (
+                <div
+                  key={part.title}
+                  onClick={() => goto.current(i)}
+                  className="relative h-3 flex-1 cursor-pointer py-[4.5px]"
+                >
+                  <span className="relative block h-[3px] overflow-hidden rounded-full bg-white/[.16]">
+                    <span data-fill className="absolute inset-0 origin-left bg-gold" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div data-band className="absolute inset-0">
+          <Band />
+        </div>
+
         <ol className="sr-only">
-          {parts.map((part, i) => (
+          {PARTS.map((part, i) => (
             <li key={part.title}>
-              {label(STOPS[i] ?? FIRST)}. {part.title}. {part.body}
+              {timeLabel(STOPS[i] ?? FIRST)}. {part.title}. {part.body}
             </li>
           ))}
         </ol>
+      </section>
 
-        <div aria-hidden="true" className="flex min-h-0 flex-col items-start justify-between gap-6">
-          <h2 className="text-[clamp(28px,2.6vw,46px)]">{afternoon.title}</h2>
-          <div className="relative aspect-square w-[min(30vw,52svh)] self-center">
-            <Ring ref={ring} progress={0} size="lg" track className="absolute inset-0 size-full" />
-            <div className="absolute inset-0 grid place-content-center justify-items-center">
-              <span className="flex font-display text-[clamp(64px,7.4vw,136px)] font-medium leading-none tracking-[-.04em] [font-variant-numeric:tabular-nums]">
-                <Digit col={(el) => void (cols.current[0] = el)} />
-                <span>:</span>
-                <Digit col={(el) => void (cols.current[1] = el)} />
-                <Digit col={(el) => void (cols.current[2] = el)} />
-              </span>
-              <span className="lab mt-3 text-white/75">PM</span>
-            </div>
-          </div>
-          <ol className="flex gap-3 self-center">
-            {parts.map((part, i) => (
-              <li key={part.title} className="relative size-[10px]">
-                <span className="absolute inset-0 rounded-full bg-white/25" />
-                <span
-                  className={`absolute inset-0 rounded-full bg-gold transition-[opacity,transform] duration-500 ease-settle ${
-                    i === active ? "scale-100 opacity-100" : "scale-50 opacity-0"
-                  }`}
-                />
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div aria-hidden="true" className="flex min-h-0 flex-col justify-center">
-          <div className="relative aspect-[4/3] max-h-[52svh] w-full overflow-hidden rounded-photo bg-navy-soft">
-            {parts.map((part, i) => (
-              <CircleReveal
-                key={part.title}
-                active={i === active}
-                origin={i % 2 ? "100% 100%" : "0% 100%"}
-                className="absolute inset-0"
-              >
-                <Photo photo={part.photo} className="absolute inset-0" />
-              </CircleReveal>
-            ))}
-          </div>
-          <div className="mt-[4vh] grid">
-            {parts.map((part, i) => (
-              <div
-                key={part.title}
-                ref={(el) => void (texts.current[i] = el)}
-                className={`[grid-area:1/1] ${i === active ? "" : "invisible"}`}
-              >
-                <span className="block overflow-hidden">
-                  <span data-mask-in className="lab block text-gold">
-                    {label(STOPS[i] ?? FIRST)}
+      {/* Without motion: the photo, then the stops as a list beside the finished dial. */}
+      <div className="anim:hidden">
+        <section aria-label={fullPhoto.ariaLabel} data-dark className="relative h-[80vh] min-h-[480px] overflow-hidden bg-navy">
+          <Band />
+        </section>
+        <section data-dark aria-labelledby="afternoon-list-title" className="bg-navy px-gutter py-[12vh] text-white">
+          <h2 id="afternoon-list-title" className="text-[clamp(34px,4.4vw,80px)]">
+            {afternoon.title}
+          </h2>
+          <div className="mt-[6vh] grid items-start gap-[8vh] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-[6vw]">
+            <Dial className="mx-auto w-full max-w-[520px]" />
+            <ol className="grid gap-6">
+              {PARTS.map((part, i) => (
+                <li key={part.title} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-5">
+                  <span className="relative block size-[clamp(72px,8vw,104px)]">
+                    <Photo photo={{ ...part.photo, alt: "", sizes: "104px" }} className="absolute inset-0 rounded-full" />
+                    <Seal part={part} className="absolute -bottom-[6%] -right-[10%] w-[44%] -rotate-[8deg]" />
                   </span>
-                </span>
-                <span className="mt-3 block overflow-hidden pb-[.1em]">
-                  <span data-mask-in className="block font-display text-[clamp(30px,2.8vw,50px)] font-medium leading-[.95] tracking-[-.035em]">
-                    {part.title}
+                  <span>
+                    <span className="lab block text-gold">{timeLabel(STOPS[i] ?? FIRST)}</span>
+                    <span className="mt-1 block font-display text-[clamp(24px,2.2vw,38px)] font-medium leading-[1] tracking-[-.03em]">
+                      {part.title}
+                    </span>
+                    <span className="mt-2 block max-w-[44ch] text-[16px] text-white/80">{part.body}</span>
                   </span>
-                </span>
-                <span className="mt-3 block overflow-hidden">
-                  <span data-mask-in className="block max-w-[44ch] text-[clamp(16px,1.15vw,19px)] text-white/80">
-                    {part.body}
-                  </span>
-                </span>
-              </div>
-            ))}
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
+        </section>
       </div>
-
-      {/* Stacked cards: below 768px, and at every width without motion. */}
-      <div data-reveal data-block data-dark className="rounded-block bg-navy px-5 py-[10vh] text-white tablet:px-[4.5vw] anim:md:hidden">
-        <h2 data-lines className="mb-[6vh] text-[clamp(34px,4.4vw,80px)]">
-          <Lines lines={[afternoon.title]} mask />
-        </h2>
-        <ol className="grid gap-4 md:grid-cols-2 md:gap-edge">
-          {parts.map((part, i) => {
-            const at = STOPS[i] ?? FIRST;
-            return (
-              <li key={part.title} className="rounded-block bg-navy-soft p-3 pb-6">
-                <CircleReveal origin="50% 100%" className="relative aspect-[4/3] overflow-hidden rounded-photo">
-                  <Photo photo={part.photo} className="absolute inset-0" />
-                </CircleReveal>
-                <div className="flex items-center gap-3 px-3 pt-6">
-                  <Ring progress={fraction(at)} sweepFrom={0} track className="size-7 shrink-0" />
-                  <span className="lab text-gold">{label(at)}</span>
-                </div>
-                <h3 className="mb-3 mt-4 px-3 text-[clamp(26px,2.4vw,42px)]">{part.title}</h3>
-                <p className="max-w-[42ch] px-3 text-[clamp(16px,1.15vw,19px)] text-white/80">{part.body}</p>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
+    </div>
   );
 }
