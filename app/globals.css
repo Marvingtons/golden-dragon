@@ -80,6 +80,23 @@ html.preload { overflow: hidden; scrollbar-gutter: stable; }
 /* Otherwise <body> turns into a second scroll container and reserves a gutter of its own. */
 html.preload body { overflow: visible; }
 
+/* The hero scrim (rgba of --navy-deep, which color-mix cannot fade by stop): dense under the copy
+   at the bottom left and clear by about 65% across, so the faces on the right stay bright, plus a
+   lighter band along the top for the nav. Below 768px the copy spans the width, so it rises from
+   the bottom instead. */
+.hero-scrim {
+  background:
+    linear-gradient(to bottom, rgba(14, 23, 48, .68), rgba(14, 23, 48, .6) 64px, rgba(14, 23, 48, 0) 180px),
+    radial-gradient(ellipse 65% 95% at 0% 100%, rgba(14, 23, 48, .88) 0%, rgba(14, 23, 48, .85) 50%, rgba(14, 23, 48, .5) 80%, rgba(14, 23, 48, 0) 100%);
+}
+@media (max-width: 767px) {
+  .hero-scrim {
+    background:
+      linear-gradient(to bottom, rgba(14, 23, 48, .68), rgba(14, 23, 48, .6) 64px, rgba(14, 23, 48, 0) 180px),
+      linear-gradient(to top, rgba(14, 23, 48, .88), rgba(14, 23, 48, .8) 40%, rgba(14, 23, 48, 0) 72%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

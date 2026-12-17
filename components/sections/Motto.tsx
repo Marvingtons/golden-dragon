@@ -91,7 +91,7 @@ export function Motto() {
                 className="absolute -inset-[18%] size-[136%] opacity-30"
               />
               <CircleReveal className="absolute inset-0 overflow-hidden rounded-full">
-                <span data-cursor="view" className="absolute inset-0 z-[1]" />
+                <span className="absolute inset-0 z-[1]" />
                 <Photo photo={panel.photo} className="absolute inset-0" />
               </CircleReveal>
             </div>

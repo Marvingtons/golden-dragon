@@ -7,10 +7,10 @@ const STROKE = 10;
 
 /**
  * The gold stroke under the hero's highlighted word (marked data-underline-word). It sits in
- * the positioned <h1>, outside the line masks, and is placed under the word by measurement. The
- * hero's intro draws it; without motion it is simply there.
+ * the positioned heading, outside the line masks, and is placed under the word by measurement.
+ * `smile` curves it up at both ends. The entrance draws it; without motion it is simply there.
  */
-export function HeroUnderline() {
+export function HeroUnderline({ smile = false }: { smile?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const path = useRef<SVGPathElement>(null);
   const gradient = `gold-${useId().replace(/:/g, "")}`;
@@ -37,9 +37,15 @@ export function HeroUnderline() {
       el.style.top = `${y + word.offsetHeight + em * 0.06}px`;
       el.setAttribute("width", String(w + STROKE * 2));
       el.setAttribute("height", String(h));
-      // A slight swoosh, lifting at the end.
       const s = STROKE;
-      line.setAttribute("d", `M${s},${h * 0.45}Q${w * 0.45 + s},${h * 0.85} ${w + s},${h * 0.3}`);
+      line.setAttribute(
+        "d",
+        smile
+          ? // A shallow upward curve, like a smile under the word.
+            `M${s},${h * 0.2}Q${w / 2 + s},${h * 0.95} ${w + s},${h * 0.2}`
+          : // A slight swoosh, lifting at the end.
+            `M${s},${h * 0.45}Q${w * 0.45 + s},${h * 0.85} ${w + s},${h * 0.3}`,
+      );
     };
 
     place();
@@ -47,7 +53,7 @@ export function HeroUnderline() {
     observer.observe(heading);
     void document.fonts.ready.then(place);
     return () => observer.disconnect();
-  }, []);
+  }, [smile]);
 
   return (
     <svg

@@ -218,7 +218,7 @@ export function Programs() {
       {/* From 768px: the stage and the tab list. */}
       <div data-reveal className="hidden grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-center gap-[4vw] px-[4.5vw] py-[6vh] md:grid">
         <div>
-          <div data-cursor="play" className="relative aspect-[16/10] overflow-hidden rounded-frame bg-navy">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-frame bg-navy">
             {ITEMS.map((item, i) => (
               <CircleReveal key={item.title} active={i === active} origin="100% 50%" className="absolute inset-0">
                 <Media

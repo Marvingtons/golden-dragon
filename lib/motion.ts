@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, CustomEase);
 
-export { gsap, ScrollTrigger, useGSAP };
+export { CustomEase, gsap, ScrollTrigger, useGSAP };
 
 export const MOTION = "(prefers-reduced-motion: no-preference)";
 /** Wide-screen extras (the statement's word fade, the class preview) run from this width up. */
@@ -18,7 +18,7 @@ export const DESK = "(min-width: 768px)";
 /** The two pinned scenes (the "brighter" scene and the afternoon clock) pin from 768px up, with motion. */
 export const PIN = `${DESK} and ${MOTION}`;
 export const CLOCK = PIN;
-/** A mouse or trackpad: hover previews and the ring cursor only run here. */
+/** A mouse or trackpad: hover previews only run here. */
 export const FINE = "(hover: hover) and (pointer: fine)";
 
 /** The site's one entrance curve: fade and rise. */

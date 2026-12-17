@@ -175,7 +175,7 @@ export function Afternoon() {
         </div>
 
         <div aria-hidden="true" className="flex min-h-0 flex-col justify-center">
-          <div data-cursor="view" className="relative aspect-[4/3] max-h-[52svh] w-full overflow-hidden rounded-photo bg-navy-soft">
+          <div className="relative aspect-[4/3] max-h-[52svh] w-full overflow-hidden rounded-photo bg-navy-soft">
             {parts.map((part, i) => (
               <CircleReveal
                 key={part.title}

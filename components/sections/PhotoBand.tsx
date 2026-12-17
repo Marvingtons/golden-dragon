@@ -5,7 +5,7 @@ import { photoBand } from "@/content/site";
 export function PhotoBand() {
   return (
     <section aria-label={photoBand.ariaLabel} className="px-edge">
-      <div data-reveal data-cursor="view" className="relative grid h-[70vh] place-items-center wide:h-[78vh]">
+      <div data-reveal className="relative grid h-[70vh] place-items-center wide:h-[78vh]">
         <Photo
           photo={photoBand.photo}
           className="absolute inset-0 rounded-frame"

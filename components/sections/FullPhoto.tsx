@@ -5,7 +5,7 @@ import { fullPhoto } from "@/content/site";
 export function FullPhoto() {
   return (
     <section aria-label={fullPhoto.ariaLabel} className="px-edge">
-      <div data-reveal data-cursor="view" className="relative h-[80vh]">
+      <div data-reveal className="relative h-[80vh]">
         <Photo
           photo={fullPhoto.photo}
           className="absolute inset-0 rounded-frame"

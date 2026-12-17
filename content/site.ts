@@ -348,6 +348,8 @@ export type Program = {
    */
   readonly clip?: string;
   readonly photo: PhotoSlot;
+  /** Quick facts for the nav preview, taken from elsewhere on the site. Left out where there are none. */
+  readonly facts?: readonly { readonly label: string; readonly value: string }[];
 };
 
 export const programs = {
@@ -361,6 +363,10 @@ export const programs = {
       note: "Sample: rates to come from the school",
       link: { label: "Explore after school", href: "#visit" },
       clip: "/clips/clip-homework",
+      facts: [
+        { label: "Students", value: "Elementary and middle school" },
+        { label: "Hours", value: business.hours[0].label },
+      ],
       photo: {
         src: "/img/col-afterschool.jpg",
         alt: "A girl working with modelling clay at a table with a teacher and a classmate",
@@ -389,6 +395,7 @@ export const programs = {
       note: "Sample: schedule to come",
       link: { label: "Explore martial arts", href: "#visit" },
       clip: "/clips/clip-movement",
+      facts: [{ label: "Grades", value: "Kindergarten to grade 8" }],
       photo: {
         src: "/img/col-martial.jpg",
         alt: "Two children stretching in team uniforms",
@@ -404,6 +411,10 @@ export const programs = {
       note: "Sample: class times to come",
       link: { label: "See every class", href: "#classes" },
       clip: "/clips/clip-science",
+      facts: [
+        { label: "Classes", value: "12" },
+        { label: "Level", value: "Most welcome beginners" },
+      ],
       photo: {
         src: "/img/col-enrichment.jpg",
         alt: "A girl playing chess",
@@ -458,9 +469,6 @@ export const photoBand = {
     sizes: "(max-aspect-ratio: 6/5) 120vh, 97vw",
   } as PhotoSlot,
 } as const;
-
-/** The ring cursor's label over clips and over photos. */
-export const cursor = { play: "Play", view: "View" } as const;
 
 export const notFound = {
   title: "Page not found",

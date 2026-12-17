@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-import { Cursor } from "@/components/Cursor";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -54,7 +53,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Nav />
           {children}
           <Footer />
-          <Cursor />
         </SmoothScroll>
       </body>
     </html>

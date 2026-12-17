@@ -1,32 +1,29 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ButtonLink";
-import { Clip } from "@/components/Clip";
 import { drawPill, PillRing } from "@/components/gold/PillRing";
 import { GoldGradient } from "@/components/gold/GoldGradient";
 import { useLenisRef } from "@/components/SmoothScroll";
-import { nav, programs } from "@/content/site";
+import { nav, programs, type Program } from "@/content/site";
 import { openStatus, type OpenStatus } from "@/lib/hours";
 import { FINE, gsap, IRIS, motionOK, ScrollTrigger, useGSAP } from "@/lib/motion";
+import { heroPhase, onHeroPhase } from "@/lib/nav-gate";
 
 /** The bar's height, and the pill inside it: PILL_TOP from the top, PILL_H tall. */
 const BAR = 84;
 const PILL_TOP = 12;
 const PILL_H = 60;
-/** How far the pill grows downward for a program preview. */
-const PANEL = 232;
-/** The background layer's height: tall enough for the open panel. */
-const LAYER = BAR + PANEL + 24;
-/** Padding inside the pill's ends. */
+/** Padding inside the pill's ends and around the preview panel's content. */
 const INNER = 14;
 /** The mark shrinks to this in the pill: 44px tall at the top, 34px in the pill. */
 const MARK_SCALE = 34 / 44;
-/** Pixels of scroll before the bar condenses into the pill. */
+/** Without the hero scene: pixels of scroll before the bar condenses, and back up before it opens. */
 const CONDENSE = 80;
+const HYSTERESIS = 40;
 /** Hover preview open delay, ms. */
 const OPEN_DELAY = 120;
 
@@ -35,13 +32,20 @@ const previewOf = (i: number | null): number | undefined => {
   const link = i === null ? undefined : nav.links[i];
   return link && "preview" in link ? link.preview : undefined;
 };
-
-/** Behind the transparent bar: navy fading down to nothing. */
-const SCRIM =
-  "linear-gradient(to bottom, color-mix(in srgb, var(--navy) 70%, transparent), color-mix(in srgb, var(--navy) 28%, transparent) 55%, transparent)";
+/** The links that preview a program, in bar order. */
+const PREVIEWS = nav.links.flatMap((link, i) => ("preview" in link ? [{ link: i, card: link.preview }] : []));
 
 /** Section anchors on the home page ("/#programs") also work from the inner pages. */
 const rooted = (href: string) => (href.startsWith("#") ? `/${href}` : href);
+
+/**
+ * The pill's glass: lighter and more translucent than the page under it, blurred, with a faint
+ * inner edge. Shared by the pill and the preview panel that grows out of it.
+ */
+const GLASS =
+  "bg-[linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.76))] [backdrop-filter:blur(20px)_saturate(1.8)] [-webkit-backdrop-filter:blur(20px)_saturate(1.8)] shadow-[inset_0_1px_0_rgba(255,255,255,.9),inset_0_0_0_1px_rgba(255,255,255,.45)]";
+/** The soft shadow that lifts the pill off the page, on its own layer so it can fade. */
+const LIFT = "shadow-[0_14px_36px_-14px_rgba(14,23,48,.55),0_3px_10px_-4px_rgba(14,23,48,.22)]";
 
 function Arrow() {
   return (
@@ -51,17 +55,113 @@ function Arrow() {
   );
 }
 
+/** A preview's clip: its poster is there from the start, and the video fades in once it plays. */
+function PanelClip({ src, play }: { src: string; play: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (play && motionOK()) {
+      v.currentTime = 0;
+      void v.play().catch(() => undefined);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  }, [play]);
+
+  return (
+    <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] bg-navy">
+      {/* eslint-disable-next-line @next/next/no-img-element -- the clip's own poster frame, already small */}
+      <img src={`${src}.jpg`} alt="" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <video
+        ref={video}
+        aria-hidden="true"
+        muted
+        playsInline
+        loop
+        preload="none"
+        onPlaying={() => setPlaying(true)}
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ease-settle ${playing ? "opacity-100" : "opacity-0"}`}
+      >
+        {play && <source src={`${src}.mp4`} type="video/mp4" />}
+      </video>
+    </div>
+  );
+}
+
+/** One program in the preview panel: clip, title, a line of copy and the link, and quick facts if there are any. */
+function PanelSlide({
+  card,
+  state,
+  open,
+  linkRef,
+  onLinkKey,
+  onLinkClick,
+}: {
+  card: Program;
+  state: "before" | "current" | "after";
+  /** Whether the panel is open: only the open panel's current clip plays. */
+  open: boolean;
+  linkRef?: (el: HTMLAnchorElement | null) => void;
+  onLinkKey: (e: KeyboardEvent<HTMLAnchorElement>) => void;
+  onLinkClick: () => void;
+}) {
+  const current = state === "current";
+  const facts = card.facts ?? [];
+  return (
+    <div
+      aria-hidden={!current || undefined}
+      className={`grid gap-6 transition-[transform,opacity] duration-[380ms] ease-settle [grid-area:1/1] ${
+        facts.length ? "grid-cols-[36%_minmax(0,1fr)_minmax(0,150px)]" : "grid-cols-[36%_minmax(0,1fr)]"
+      } ${current ? "translate-x-0 opacity-100" : `pointer-events-none opacity-0 ${state === "before" ? "-translate-x-8" : "translate-x-8"}`}`}
+    >
+      {card.clip ? <PanelClip src={card.clip} play={current && open} /> : <div className="aspect-[16/10] rounded-[14px] bg-navy" />}
+      <div className="flex min-w-0 flex-col py-1">
+        <span className="font-display text-[44px] font-medium leading-[.95] tracking-[-.035em]">{card.title}</span>
+        <p className="mt-3 text-[18px] leading-[1.4] text-navy/80">{card.body}</p>
+        <a
+          ref={linkRef}
+          href={rooted(card.link.href)}
+          tabIndex={current ? undefined : -1}
+          onKeyDown={onLinkKey}
+          onClick={onLinkClick}
+          className="group/arrow mt-auto inline-flex items-center gap-2 self-start pt-2 text-[16px] font-semibold no-underline"
+        >
+          {card.link.label}
+          <Arrow />
+        </a>
+      </div>
+      {facts.length > 0 && (
+        <dl className="flex flex-col gap-4 border-l border-navy/10 py-1 pl-5">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt className="lab text-[11px] text-navy/55">{f.label}</dt>
+              <dd className="mt-1 text-[15px] font-medium leading-[1.3]">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
 /**
  * The site nav, one element in two states. At the top of the home page it is a full-width
- * transparent bar over the hero: white mark, links in the middle, the open-now chip and Register on
- * the right. After 80px of scroll (and always on the inner pages) its background closes into a
- * floating light pill around the same content: the background is one clip-path layer, and the
- * left and right clusters glide in by transform, so nothing on the page reflows.
+ * transparent bar over the hero (whose own scrim keeps it readable): white mark, links in the
+ * middle, the open-now chip and Register on the right. Further down (and always on the inner pages)
+ * a glass pill fades and settles in around the same content while the left and right clusters
+ * glide in: transforms and opacity only, so nothing reflows. On the home page it changes shape
+ * only while the hero photo is still: after the photo reaches its tile on the way down, and once
+ * it is back at rest on the way up.
  *
- * On a mouse, hovering or focusing a program link grows the pill downward into a preview panel
- * (its clip and one line of copy). The gold arc under the links marks the section on screen; the
- * gold pill around Register fills with progress through the page. Below 901px: mark, status dot,
- * and a menu button that opens a full-screen menu through a circle.
+ * On a mouse, hovering or focusing a program link grows a panel out of the pill (its clip, title,
+ * one line of copy and quick facts); moving to another program link slides the content across.
+ * The gold arc under the links marks the section on screen; the thin gold ring around Register
+ * fills with progress through the page. Below 901px: mark, status dot, and a menu button that
+ * opens a full-screen menu through a circle.
  */
 export function Nav() {
   const pathname = usePathname();
@@ -77,7 +177,8 @@ export function Nav() {
   const right = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGRectElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const panelLink = useRef<HTMLAnchorElement>(null);
+  const slides = useRef<HTMLDivElement>(null);
+  const panelLinks = useRef<Record<number, HTMLAnchorElement | null>>({});
   const register = useRef<HTMLSpanElement>(null);
   const menuEl = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -90,14 +191,16 @@ export function Nav() {
   const [shown, setShown] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const [arcX, setArcX] = useState(0);
+  /** Where the section arc sits, and whether it slides there (it only slides from one link to another). */
+  const [arc, setArc] = useState({ x: 0, slide: false });
   const [status, setStatus] = useState<OpenStatus | null>(null);
   const [fine, setFine] = useState(false);
   /** False until the pill has been measured: no transitions before then, so nothing glides in on load. */
   const [ready, setReady] = useState(false);
 
   const pill = (!home || scrolled || preview !== null) && !menu;
-  const card = shown !== null ? programs.cards[previewOf(shown) ?? -1] : undefined;
+  const panelOpen = preview !== null;
+  const shownCard = previewOf(shown);
 
   // The open-now chip: client only, so the server and the first client render match.
   useEffect(() => {
@@ -115,13 +218,15 @@ export function Nav() {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Where the pill's ends fall, and how far each cluster slides in to meet them.
+  // Where the pill's ends fall, how far each cluster slides in to meet them, how much wider the
+  // bar is than the pill (the pill grows from that), and the panel's height.
   useEffect(() => {
     const el = root.current;
     const r = row.current;
     const l = left.current;
     const ul = list.current;
     const rt = right.current;
+    const sl = slides.current;
     if (!el || !r || !l || !ul || !rt) return;
     const measure = () => {
       const width = el.clientWidth;
@@ -131,55 +236,77 @@ export function Nav() {
       const dx = linksWidth > 0 ? Math.max(12, (width - linksWidth - 2 * side) / 2) : 12;
       el.style.setProperty("--dx", `${dx}px`);
       el.style.setProperty("--slide", `${Math.max(0, dx + INNER - pad)}px`);
+      el.style.setProperty("--grow", String(width / Math.max(1, width - 2 * dx)));
+      if (sl) el.style.setProperty("--panel", `${sl.offsetHeight + INNER * 2}px`);
     };
     measure();
     const frame = requestAnimationFrame(() => setReady(true));
     const ro = new ResizeObserver(measure);
-    [el, ul, rt].forEach((n) => ro.observe(n));
+    [el, ul, rt, sl].forEach((n) => n && ro.observe(n));
     void document.fonts.ready.then(measure);
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, []);
+  }, [fine]);
 
-  // The gold arc slides under the link for the section on screen.
+  // The gold arc sits under the link for the section on screen. It slides only from one link to
+  // another; appearing, it is placed first and then fades in, so it never passes beside a label.
+  const lastActive = useRef<number | null>(null);
   useEffect(() => {
+    const from = lastActive.current;
+    lastActive.current = active;
     if (active === null) return;
-    const place = () => {
+    const place = (slide: boolean) => {
       const a = links.current[active];
-      if (a) setArcX(a.offsetLeft + a.offsetWidth / 2);
+      if (a) setArc({ x: a.offsetLeft + a.offsetWidth / 2, slide });
     };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    place(from !== null);
+    const onResize = () => place(false);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [active]);
 
-  // Scroll: condense past 80px, fill the Register ring with page progress, and track which
-  // linked section is on screen. Runs with reduced motion too: it follows the reader's scrolling.
+  // Scroll: fill the Register ring with page progress, condense the bar, and track which linked
+  // section is on screen. Runs with reduced motion too: it follows the reader's scrolling.
   useGSAP(
     () => {
+      // On the home page with the hero scene running, the bar condenses going down once the photo
+      // has reached its tile, and opens going up once it is back at rest: never while it moves.
+      // Otherwise it goes by position, with a little hysteresis so it cannot flicker.
+      const byPosition = (self: ScrollTrigger) => {
+        if (home && heroPhase() !== null) return;
+        const y = self.scroll();
+        setScrolled((was) => (self.direction < 0 ? y > CONDENSE - HYSTERESIS && was : y > CONDENSE || (was && y > CONDENSE - HYSTERESIS)));
+      };
       const sync = (self: ScrollTrigger) => {
         drawPill(ring.current, self.progress);
-        setScrolled(self.scroll() > CONDENSE);
+        byPosition(self);
       };
       ScrollTrigger.create({ start: 0, end: "max", onUpdate: sync, onRefresh: sync });
-      setActive(null);
-      if (!home) return;
-      const seen = new Set<string>();
-      nav.links.forEach((link, i) => {
-        const id = link.href.split("#")[1];
-        if (!id || seen.has(id)) return;
-        seen.add(id);
-        const section = document.getElementById(id);
-        if (!section) return;
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top 60%",
-          end: "bottom 40%",
-          onToggle: (self) => setActive((a) => (self.isActive ? i : a === i ? null : a)),
-        });
+      const off = onHeroPhase((p) => {
+        if (!home || p === null) return;
+        if (p === "tile") setScrolled(true);
+        else if (p === "rest") setScrolled(false);
       });
+      setActive(null);
+      if (home) {
+        const seen = new Set<string>();
+        nav.links.forEach((link, i) => {
+          const id = link.href.split("#")[1];
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          const section = document.getElementById(id);
+          if (!section) return;
+          ScrollTrigger.create({
+            trigger: section,
+            start: "top 60%",
+            end: "bottom 40%",
+            onToggle: (self) => setActive((a) => (self.isActive ? i : a === i ? null : a)),
+          });
+        });
+      }
+      return off;
     },
     { dependencies: [pathname, home], revertOnUpdate: true },
   );
@@ -206,10 +333,13 @@ export function Nav() {
       setPreview(null);
       return;
     }
-    openTimer.current = window.setTimeout(() => {
+    // Already open: switch at once, so the panel stays open and the content slides across.
+    const open = () => {
       setShown(i);
       setPreview(i);
-    }, OPEN_DELAY);
+    };
+    if (preview !== null) open();
+    else openTimer.current = window.setTimeout(open, OPEN_DELAY);
   };
   const closePreview = () => {
     window.clearTimeout(openTimer.current);
@@ -221,9 +351,10 @@ export function Nav() {
   const after = (i: number) => links.current[i + 1] ?? register.current?.querySelector("a") ?? null;
 
   const onLinkKey = (e: KeyboardEvent<HTMLAnchorElement>, i: number) => {
-    if (e.key === "Tab" && !e.shiftKey && preview === i && panelLink.current) {
+    const target = panelLinks.current[i];
+    if (e.key === "Tab" && !e.shiftKey && preview === i && target) {
       e.preventDefault();
-      panelLink.current.focus();
+      target.focus();
     }
   };
   const onPanelKey = (e: KeyboardEvent<HTMLAnchorElement>) => {
@@ -318,14 +449,15 @@ export function Nav() {
     }
   };
 
-  const panelOpen = preview !== null;
-  const clip = !pill
-    ? `inset(0px 0px ${LAYER - BAR}px 0px round 0px)`
-    : `inset(${PILL_TOP}px var(--dx) ${LAYER - PILL_TOP - PILL_H - (panelOpen ? PANEL : 0)}px var(--dx) round ${panelOpen ? 26 : 30}px)`;
-  const edge = !pill
-    ? `inset(0px 0px ${LAYER - BAR}px 0px round 0px)`
-    : `inset(${PILL_TOP - 1}px calc(var(--dx) - 1px) ${LAYER - PILL_TOP - PILL_H - 1 - (panelOpen ? PANEL : 0)}px calc(var(--dx) - 1px) round ${panelOpen ? 27 : 31}px)`;
+  /** The pill settles in from the full width of the bar: scale and opacity only. */
+  const condense: CSSProperties = {
+    opacity: pill ? 1 : 0,
+    transform: pill ? "none" : "scale(var(--grow), 1.15)",
+  };
   const slide = (dir: 1 | -1) => ({ transform: pill ? `translateX(calc(var(--slide) * ${dir}))` : "translateX(0px)" });
+  const ends = { left: "var(--dx)", right: "var(--dx)" } as const;
+  /** The order of the preview links, for sliding the content in the direction of travel. */
+  const order = (i: number | null) => PREVIEWS.findIndex((p) => p.link === i);
 
   return (
     <nav
@@ -337,31 +469,39 @@ export function Nav() {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closePreview();
       }}
       onKeyDown={trapMenu}
-      className={`pointer-events-none fixed inset-x-0 top-0 z-50 transition-colors duration-500 ease-settle ${
+      className={`pointer-events-none fixed inset-x-0 top-0 z-50 transition-colors duration-[450ms] ease-settle ${
         pill ? "text-navy" : "text-white"
       } ${ready ? "" : "[&_*]:!transition-none"}`}
       style={{ height: BAR }}
     >
-      {/* Over the hero: a soft navy scrim keeps the white mark and links readable on a bright photo. */}
+      {/* The pill's shadow, the pill, then the panel that grows out of it. Each is its own layer and
+          only its transform and opacity change. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[170px] transition-opacity duration-500 ease-settle"
-        style={{ opacity: pill || menu ? 0 : 1, backgroundImage: SCRIM }}
-      />
-      {/* The pill: a hairline edge, then the light translucent fill. Clip-path, opacity and blur
-          animate; the layer itself never changes size. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 bg-navy/[.12] transition-[clip-path,opacity] duration-500 ease-settle"
-        style={{ height: LAYER, clipPath: edge, opacity: pill ? 1 : 0 }}
+        className={`absolute rounded-[30px] transition-[transform,opacity] duration-[450ms] ease-settle ${LIFT}`}
+        style={{ ...ends, top: PILL_TOP, height: PILL_H, ...condense, opacity: pill && !panelOpen ? 1 : 0 }}
       />
       <div
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 bg-paper/[.86] transition-[clip-path,opacity,backdrop-filter] duration-500 ease-settle ${
-          pill ? "pointer-events-auto" : ""
+        className={`absolute rounded-[30px] transition-[transform,opacity] duration-[450ms] ease-settle ${LIFT}`}
+        style={{ ...ends, top: PILL_TOP, height: `calc(${PILL_H}px + var(--panel, 0px))`, opacity: panelOpen ? 1 : 0 }}
+      />
+      <div
+        aria-hidden="true"
+        className={`absolute transition-[transform,opacity,border-radius] duration-[450ms] ease-settle ${GLASS} ${
+          panelOpen ? "rounded-t-[30px]" : "rounded-[30px]"
+        } ${pill ? "pointer-events-auto" : ""}`}
+        style={{ ...ends, top: PILL_TOP, height: PILL_H, ...condense }}
+      />
+      <div
+        aria-hidden="true"
+        className={`absolute hidden origin-top rounded-b-[26px] transition-transform duration-[320ms] ease-settle nav:block ${GLASS} ${
+          panelOpen ? "pointer-events-auto scale-y-100" : "scale-y-0 delay-[60ms]"
         }`}
-        style={{ height: LAYER, clipPath: clip, opacity: pill ? 1 : 0, backdropFilter: pill ? "blur(16px)" : "blur(0px)" }}
-      />
+        style={{ ...ends, top: PILL_TOP + PILL_H, height: "var(--panel, 0px)" }}
+      >
+        <span className="absolute inset-x-[14px] top-0 h-px bg-navy/10" />
+      </div>
 
       {/* The phone menu, under the bar so the mark and the close button stay on top. */}
       <div
@@ -393,14 +533,15 @@ export function Nav() {
         </div>
       </div>
 
-      <div ref={row} className="relative flex h-full items-center justify-between px-5 nav:px-8">
-        <div ref={left} className="pointer-events-auto transition-transform duration-500 ease-settle" style={slide(1)}>
+      {/* Side padding matches the page gutters (5vw) from 901px. */}
+      <div ref={row} className="relative flex h-full items-center justify-between px-5 nav:px-[5vw]">
+        <div ref={left} className="pointer-events-auto transition-transform duration-[450ms] ease-settle" style={slide(1)}>
           <Link
             href={nav.brand.href}
             data-nav-logo
             aria-label={nav.brand.label}
             onClick={() => setMenu(false)}
-            className="block origin-left transition-[transform,color] duration-500 ease-settle"
+            className="block origin-left transition-[transform,color] duration-[450ms] ease-settle"
             style={{ transform: pill ? `scale(${MARK_SCALE})` : "scale(1)" }}
           >
             {/* Mark only: the full logo's text lines are unreadable at nav size. */}
@@ -423,15 +564,16 @@ export function Nav() {
                   aria-controls={previews ? panelId : undefined}
                   className="group block px-[11px] py-3 text-[15px] font-medium no-underline"
                 >
-                  {/* The English label rolls up and the Chinese rolls in under it. */}
-                  <span className="relative block overflow-hidden leading-[1.3]">
-                    <span className="block transition-transform duration-[450ms] ease-settle group-hover:-translate-y-full group-focus-visible:-translate-y-full">
+                  {/* Both labels share one grid cell, so the link is as wide as the wider of the two
+                      and its neighbours never move. They roll together: English up, Chinese in. */}
+                  <span className="grid justify-items-center overflow-hidden leading-[1.3]">
+                    <span className="whitespace-nowrap transition-transform duration-[280ms] ease-settle [grid-area:1/1] group-hover:-translate-y-full group-focus-visible:-translate-y-full">
                       {link.label}
                     </span>
                     <span
                       lang="zh-Hans"
                       aria-hidden="true"
-                      className="absolute inset-0 translate-y-full text-center transition-transform duration-[450ms] ease-settle group-hover:translate-y-0 group-focus-visible:translate-y-0"
+                      className="translate-y-full whitespace-nowrap transition-transform duration-[280ms] ease-settle [grid-area:1/1] group-hover:translate-y-0 group-focus-visible:translate-y-0"
                     >
                       {link.zh}
                     </span>
@@ -440,35 +582,36 @@ export function Nav() {
               </li>
             );
           })}
-          {/* The section on screen: a small gold arc that slides between links. */}
-          <li aria-hidden="true" className="pointer-events-none absolute bottom-[3px] left-0">
+          {/* The section on screen: a small gold arc under its link, below the label. */}
+          <li aria-hidden="true" className="pointer-events-none absolute bottom-[2px] left-0">
             <svg
-              viewBox="0 0 28 8"
-              className="block h-[8px] w-[28px] overflow-visible transition-[transform,opacity] duration-500 ease-settle"
-              style={{ transform: `translateX(${arcX - 14}px)`, opacity: active === null ? 0 : 1 }}
+              viewBox="0 0 24 6"
+              className={`block h-[6px] w-[24px] overflow-visible ease-settle ${arc.slide ? "transition-[transform,opacity] duration-500" : "transition-opacity duration-300"}`}
+              style={{ transform: `translateX(${arc.x - 12}px)`, opacity: active === null ? 0 : 1 }}
             >
               <defs>
                 <GoldGradient id={arcGradient} />
               </defs>
-              <path d="M2 2Q14 9 26 2" fill="none" stroke={`url(#${arcGradient})`} strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M2 1.5Q12 7 22 1.5" fill="none" stroke={`url(#${arcGradient})`} strokeWidth="2.25" strokeLinecap="round" />
             </svg>
           </li>
         </ul>
 
-        <div ref={right} className="pointer-events-auto flex items-center gap-4 transition-transform duration-500 ease-settle" style={slide(-1)}>
+        <div ref={right} className="pointer-events-auto flex items-center gap-4 transition-transform duration-[450ms] ease-settle" style={slide(-1)}>
           {/* Open now or when it opens next. Text from 1200px; the dot alone below that. */}
           <span className="flex items-center gap-2 text-[14px] font-medium" title={status?.text}>
-            <span className={`relative block size-[9px] rounded-full ${!status ? "opacity-0" : status.open ? "bg-green" : "bg-current opacity-40"}`}>
+            <span className={`relative block size-[9px] rounded-full ${!status ? "opacity-0" : status.open ? "bg-green" : "bg-current opacity-60"}`}>
               {status?.open && <span className="absolute inset-0 animate-ping rounded-full bg-green opacity-70" />}
             </span>
             <span className="hidden whitespace-nowrap xl:inline">{status?.text}</span>
             <span className="sr-only xl:hidden">{status?.text}</span>
           </span>
 
-          {/* Register, ringed in gold that fills with progress through the page. */}
-          <span ref={register} className="relative hidden nav:inline-flex">
+          {/* Register, with one thin gold ring 3px out that fills with progress through the page.
+              Keyboard focus draws a separate solid outline outside the ring. */}
+          <span ref={register} className="relative hidden nav:inline-flex [&_a:focus-visible]:outline-offset-[9px]">
             <ButtonLink link={nav.cta} size="sm" />
-            <PillRing ref={ring} track stroke={2} className="absolute -left-[5px] -top-[5px] h-[calc(100%+10px)] w-[calc(100%+10px)]" />
+            <PillRing ref={ring} stroke={1.5} className="absolute -left-[4.5px] -top-[4.5px] h-[calc(100%+9px)] w-[calc(100%+9px)]" />
           </span>
 
           <button
@@ -488,38 +631,40 @@ export function Nav() {
         </div>
       </div>
 
-      {/* The program preview: mouse only, inside the pill as it grows downward. */}
+      {/* The program preview: mouse only. Its content fades up 80ms after the panel starts to grow,
+          and slides across when the pointer moves to another program link. */}
       <div
         ref={panel}
         id={panelId}
         role="region"
-        aria-label={card?.title}
-        className={`pointer-events-auto absolute hidden text-navy transition-[opacity,transform] duration-300 ease-settle nav:block ${
-          panelOpen ? "translate-y-0 opacity-100 delay-100" : "invisible -translate-y-2 opacity-0"
+        aria-label={shownCard !== undefined ? programs.cards[shownCard]?.title : undefined}
+        className={`pointer-events-auto absolute hidden text-navy nav:block ${
+          panelOpen
+            ? "translate-y-0 opacity-100 transition-[opacity,transform] delay-[80ms] duration-[260ms] ease-settle"
+            : "invisible -translate-y-2 opacity-0 transition-[opacity,transform,visibility] duration-150 ease-settle"
         }`}
-        style={{ top: PILL_TOP + PILL_H, left: `calc(var(--dx) + ${INNER}px)`, right: `calc(var(--dx) + ${INNER}px)`, height: PANEL - INNER }}
+        style={{ top: PILL_TOP + PILL_H + INNER, left: `calc(var(--dx) + ${INNER}px)`, right: `calc(var(--dx) + ${INNER}px)` }}
       >
-        {card && (
-          <div className="grid h-full grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 border-t border-navy/10 pt-[14px]">
-            <div data-cursor="play" className="relative overflow-hidden rounded-[16px] bg-navy">
-              {panelOpen && card.clip && <Clip key={card.clip} src={card.clip} className="absolute inset-0" />}
-            </div>
-            <div className="flex flex-col justify-between py-1 pr-2">
-              <div>
-                <span className="lab block text-navy/60">{card.title}</span>
-                <p className="mt-2 text-[17px] leading-[1.35]">{card.body}</p>
-              </div>
-              <a
-                ref={panelLink}
-                href={rooted(card.link.href)}
-                onKeyDown={onPanelKey}
-                onClick={closePreview}
-                className="group/arrow inline-flex items-center gap-2 self-start py-2 text-[16px] font-semibold no-underline"
-              >
-                {card.link.label}
-                <Arrow />
-              </a>
-            </div>
+        {fine && (
+          <div ref={slides} className="grid">
+            {PREVIEWS.map(({ link, card: c }) => {
+              const card = programs.cards[c];
+              if (!card) return null;
+              const here = order(link);
+              const now = order(shown);
+              const state = here === now ? "current" : here < now ? "before" : "after";
+              return (
+                <PanelSlide
+                  key={link}
+                  card={card}
+                  state={state}
+                  open={panelOpen}
+                  linkRef={(el) => void (panelLinks.current[link] = el)}
+                  onLinkKey={onPanelKey}
+                  onLinkClick={closePreview}
+                />
+              );
+            })}
           </div>
         )}
       </div>

@@ -19,13 +19,11 @@ type ButtonLinkProps = {
 };
 
 /**
- * A pill button. Its arrow slides on hover and it compresses slightly on press. With a mouse it
- * also leans up to 6px toward the pointer (Cursor, through data-magnetic): the lean moves the
- * outer link, the press scales the face inside it, so the two never fight over one transform.
+ * A pill button. Its arrow slides on hover and it compresses slightly on press.
  */
 export function ButtonLink({ link, tone = "solid", size = "md" }: ButtonLinkProps) {
   return (
-    <a href={link.href} data-magnetic className="group/btn inline-flex rounded-full no-underline">
+    <a href={link.href} className="group/btn inline-flex rounded-full no-underline">
       <span className={`${face} ${tones[tone]} ${sizes[size]}`}>
         {link.label}
         <svg

@@ -11,8 +11,8 @@ const SMALL = `(max-width: 767px) and ${MOTION}`;
 
 /**
  * "After school, brighter." without pinning: the headline, then the four clips two by two. With
- * motion, the lines rise through their masks, the tiles enter in a stagger at 55% brightness and
- * brighten to full as they come up the screen, and the gold arc draws under "brighter.". Without
+ * motion, the lines rise through their masks, the tiles enter in a stagger under a navy veil that
+ * clears as they come up the screen, and the gold arc draws under "brighter.". Without
  * motion it is all simply there.
  */
 export function BrighterGrid() {
@@ -37,10 +37,11 @@ export function BrighterGrid() {
             { opacity: 0, y: 40, rotate: i % 2 ? 3 : -3 },
             { opacity: 1, y: 0, rotate: 0, duration: 0.8, delay: (i % 2) * 0.1, ease: "power3.out", scrollTrigger: { trigger: tile, start: "top 92%", once: true } },
           );
+          // A navy veil clears over the playing clip (no CSS filter on video).
           gsap.fromTo(
-            tile.querySelector("[data-grid-media]"),
-            { filter: "brightness(0.55) saturate(0.6)" },
-            { filter: "brightness(1) saturate(1)", ease: "none", scrollTrigger: { trigger: tile, start: "top 95%", end: "center 55%", scrub: 0.4 } },
+            tile.querySelector("[data-grid-veil]"),
+            { opacity: 0.45 },
+            { opacity: 0, ease: "none", scrollTrigger: { trigger: tile, start: "top 95%", end: "center 55%", scrub: 0.6 } },
           );
         });
       });
@@ -56,10 +57,11 @@ export function BrighterGrid() {
           <li key={tile.label} data-grid-tile>
             <div
               data-grid-media
-              data-cursor="play"
-              className={`aspect-square overflow-hidden bg-navy-soft ${tile.slot === "circle" ? "rounded-full" : "rounded-photo"}`}
+             
+              className={`relative aspect-square overflow-hidden bg-navy-soft ${tile.slot === "circle" ? "rounded-full" : "rounded-photo"}`}
             >
               <Clip src={tile.clip} />
+              <div data-grid-veil aria-hidden="true" className="absolute inset-0 bg-navy opacity-0" />
             </div>
             <span className="lab mt-3 block text-white/80">{tile.label}</span>
           </li>
