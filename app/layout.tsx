@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { business, homeMeta, siteUrl } from "@/content/site";
+import { MEDIA_ORIGIN } from "@/lib/media";
 import { motionBoot } from "@/lib/motion-boot";
 import "./globals.css";
 
@@ -46,6 +47,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: motionBoot }} />
+        {/* The looping films and their posters come from here (lib/media.ts). No crossorigin: the
+            video and image requests are no-cors, and the warmed connection has to match them. */}
+        <link rel="preconnect" href={MEDIA_ORIGIN} />
       </head>
       {/* ScrollTrigger touches the style attribute on <body> as it loads. */}
       <body suppressHydrationWarning>

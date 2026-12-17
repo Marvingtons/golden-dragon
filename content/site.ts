@@ -138,7 +138,7 @@ export const hero = {
   revealHighlight: "brighter.",
   /**
    * The four clip tiles that fly in around the reveal headline. `slot` is the tile's place on
-   * desktop; the hero photo itself becomes the upper-right tile.
+   * desktop; the hero film itself becomes the upper-right tile.
    */
   tiles: [
     { label: "Homework", clip: "/clips/clip-homework", slot: "upper-left" },
@@ -146,16 +146,6 @@ export const hero = {
     { label: "Art", clip: "/clips/clip-art", slot: "lower-right" },
     { label: "Movement", clip: "/clips/clip-movement", slot: "circle" },
   ],
-  photo: {
-    src: "/img/hero-4k.jpg",
-    alt: "A smiling girl in a pink dress raises her hand while classmates stand beside her in the studio",
-    label: "Opening photo",
-    tone: "dusk",
-    position: "center 30%",
-    // A cover-fit photo is as wide as the taller side demands, so tall screens are sized by height.
-    sizes: "(max-aspect-ratio: 3/2) 150vh, 100vw",
-    priority: true,
-  } as PhotoSlot,
 } as const;
 
 /** The motto shown one word per arc in the preloader, and as the motto section's panels. The Chinese words are outlined SVGs. */

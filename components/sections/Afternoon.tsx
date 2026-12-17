@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Lines } from "@/components/Lines";
+import { LoopVideo, holdFilm } from "@/components/media/LoopVideo";
 import { Photo } from "@/components/Photo";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { afternoon, fullPhoto } from "@/content/site";
@@ -37,8 +38,27 @@ function Digit() {
   );
 }
 
-/** The photo with the headline over it: the scene's first frame, and a plain section without motion. */
-function Band() {
+/**
+ * The stage performance with the headline over it. In the scene (`film`) it is the show film, a
+ * full-width cinematic band: the faces fill its lower half, so the copy sits top left over a side
+ * scrim. Without motion it stays the still photo.
+ */
+function Band({ film = false }: { film?: boolean }) {
+  if (film)
+    return (
+      <>
+        {/* Scaled and clipped by the scene: the wrappers move, never the video. */}
+        <div data-band-photo className="absolute inset-0">
+          <LoopVideo film="show" scrim="band" className="absolute inset-0" />
+        </div>
+        <div data-band-copy className="absolute inset-x-gutter top-[max(13vh,104px)] text-white">
+          <p className="lab mb-[2.4vh] text-gold-hi">{fullPhoto.kicker}</p>
+          <h2 className="max-w-[9em] text-[clamp(40px,7vw,112px)]">
+            <Lines lines={fullPhoto.title} />
+          </h2>
+        </div>
+      </>
+    );
   return (
     <>
       <div data-band-photo className="absolute inset-0">
@@ -152,8 +172,11 @@ export function Afternoon() {
           // 2. The dial and the readout arrive around the landing spot.
           .to([ring, cap, ...meds], { opacity: 1, duration: 0.06 }, CLOSE[1] - 0.06)
           .to(side, { opacity: 1, x: 0, duration: 0.09, ease: "power2.out" }, CLOSE[1] - 0.08)
-          // 3. Handoff: the photo cross-fades to the first stop's media in the disc.
-          .to(band, { autoAlpha: 0, duration: 0.035 }, CLOSE[1]);
+          // 3. Handoff: the film cross-fades to the first stop's media in the disc. Opacity, never
+          // visibility: a hidden video is paused by the browser. The film is paused (holdFilm)
+          // while the band is gone, and the band stops catching clicks.
+          .to(band, { opacity: 0, duration: 0.035 }, CLOSE[1])
+          .set(band, { pointerEvents: "none" }, CLOSE[1] + 0.035);
 
         // 4. The afternoon: the ring is painted, the tip rides its leading end, the dusk rises.
         const run = CLOCK[1] - CLOCK[0];
@@ -211,7 +234,13 @@ export function Afternoon() {
           playClip(i);
         };
 
+        let bandGone = false;
         function update(p: number) {
+          const gone = p >= CLOSE[1] + 0.035;
+          if (gone !== bandGone) {
+            bandGone = gone;
+            holdFilm(band, gone);
+          }
           const f = Math.min(1, Math.max(0, (p - CLOCK[0]) / (CLOCK[1] - CLOCK[0])));
           const min = Math.round(FIRST + f * (LAST - FIRST));
           const h = Math.floor(min / 60) % 12 || 12;
@@ -251,6 +280,7 @@ export function Afternoon() {
         return () => {
           goto.current = () => undefined;
           playClip(-1);
+          holdFilm(band, false);
           meds.forEach((m) => m.setAttribute("data-state", "got"));
           cards.forEach((el, i) => {
             el.toggleAttribute("data-on", i === cards.length - 1);
@@ -259,7 +289,7 @@ export function Afternoon() {
           digits.forEach((d) => (d.style.transform = ""));
           // Only what GSAP set: the medallions' positions and the layers' origins are React's.
           gsap.set([band, bandPhoto, bandCopy, layers, layers.map((l) => l.firstElementChild), fin, fin.firstElementChild, ring, cap, meds, fills, side, dusk, arm], {
-            clearProps: "opacity,visibility,transform,clipPath,zIndex",
+            clearProps: "opacity,visibility,transform,clipPath,zIndex,pointerEvents",
           });
           gsap.set(paint, { strokeDashoffset: paintOffset(1) });
         };
@@ -338,8 +368,8 @@ export function Afternoon() {
           </div>
         </div>
 
-        <div data-band className="absolute inset-0">
-          <Band />
+        <div data-band className="absolute inset-0 bg-navy">
+          <Band film />
         </div>
 
         <ol className="sr-only">

@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Clip } from "@/components/Clip";
 import { HeroUnderline } from "@/components/gold/HeroUnderline";
-import { Photo } from "@/components/Photo";
+import { LoopVideo } from "@/components/media/LoopVideo";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { hero } from "@/content/site";
 import { BRUSH, CustomEase, FINE, gsap, MOTION, PIN, RISE, ScrollTrigger, useGSAP } from "@/lib/motion";
@@ -300,7 +300,7 @@ export function Hero() {
         // 1. The opening copy fades and rises out in the first fifth of the scene, while the photo
         // shrinks into its tile and its scrim clears.
         tl.to("[data-hero-copy]", { opacity: 0, y: () => -vh() * 0.06, duration: 0.2 }, 0)
-          .to("[data-hero-shade]", { opacity: 0, duration: 0.2 }, 0)
+          .to("[data-film] [data-scrim]", { opacity: 0, duration: 0.2 }, 0)
           .fromTo("[data-film-veil]", { opacity: 0 }, { opacity: DIM, duration: FILM_END }, 0)
           .fromTo(
             film,
@@ -343,14 +343,9 @@ export function Hero() {
         tl.to("[data-scene-label]", { opacity: 0, duration: 0.08 }, end);
         tl.to("[data-scene] h2", { y: () => -vh() * 0.04, duration: 0.16 }, end);
 
-        // Measure against final layout: once the photo has decoded (fonts are handled by
-        // MeasureScenes).
-        let live = true;
-        const img = film.querySelector("img");
-        if (img) void img.decode().then(() => live && ScrollTrigger.refresh(), () => undefined);
-
+        // The film fills its frame absolutely, so it never changes the layout: nothing to remeasure
+        // once it loads (fonts are handled by MeasureScenes).
         return () => {
-          live = false;
           setHeroPhase(null);
           gsap.set(film, { clearProps: "transform,borderRadius,willChange" });
           gsap.set(tiles, { clearProps: "willChange" });
@@ -367,11 +362,11 @@ export function Hero() {
       data-dark
       className="relative h-screen min-h-[560px] overflow-hidden bg-navy text-white"
     >
-      {/* The photo: one element from full bleed to its tile. Transforms only. */}
-      <div data-film className="absolute inset-0 z-[2] origin-top-left overflow-hidden">
-        <Photo photo={hero.photo} className="absolute inset-0" />
-        {/* Navy scrims under the copy and the nav. They leave the right half (and the faces) clear. */}
-        <div data-hero-shade aria-hidden="true" className="hero-scrim absolute inset-0 [will-change:opacity]" />
+      {/* The film: one element from full bleed to its tile. Transforms on this wrapper only; the
+          video inside is never touched. It starts playing under the preloader. Its scrim (navy
+          under the copy and the nav) fades out as the scene starts. */}
+      <div data-film className="absolute inset-0 z-[2] origin-top-left overflow-hidden bg-navy">
+        <LoopVideo film="class" priority scrim="hero" className="absolute inset-0" />
         <div data-film-veil aria-hidden="true" className="absolute inset-0 bg-navy opacity-0 [will-change:opacity]" />
       </div>
 
