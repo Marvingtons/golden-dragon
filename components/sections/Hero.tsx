@@ -7,7 +7,7 @@ import { HeroUnderline } from "@/components/gold/HeroUnderline";
 import { Photo } from "@/components/Photo";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { hero } from "@/content/site";
-import { CustomEase, FINE, gsap, MOTION, PIN, RISE, ScrollTrigger, useGSAP } from "@/lib/motion";
+import { BRUSH, CustomEase, FINE, gsap, MOTION, PIN, RISE, ScrollTrigger, useGSAP } from "@/lib/motion";
 import { setHeroPhase } from "@/lib/nav-gate";
 import { isPreloading, preloaderDone } from "@/lib/preloader";
 
@@ -48,7 +48,7 @@ const DROP = CustomEase.create("hwgd-drop", "0.2,1.5,0.4,1");
 /** The period lands last, with a slightly bigger bounce. */
 const DROP_LAST = CustomEase.create("hwgd-drop-last", "0.2,1.9,0.4,1");
 
-/** "After school, brighter." with each line in a mask and the gold arc under the highlighted word. */
+/** "After school, brighter." with each line in a mask and a gold brush stroke under the highlighted word. */
 export function RevealHeadline({ className = "" }: { className?: string }) {
   return (
     <h2 className={`relative ${className}`}>
@@ -72,7 +72,7 @@ export function RevealHeadline({ className = "" }: { className?: string }) {
           </span>
         );
       })}
-      <HeroUnderline />
+      <HeroUnderline stroke={2} />
     </h2>
   );
 }
@@ -116,18 +116,18 @@ function HeroHeadline({ onHighlightEnter }: { onHighlightEnter: () => void }) {
         </span>
       ))}
       {/* Outside the word masks, so the stroke can sit below the descenders. */}
-      <HeroUnderline smile />
+      <HeroUnderline stroke={1} />
     </h1>
   );
 }
 
 /**
  * The opening. The headline arrives once on load in three beats: the plain words rise, "happy."
- * drops in letter by letter, then the gold smile draws under it. Then, from 768px with motion, the
+ * drops in letter by letter, then a gold brush stroke paints on under it. Then, from 768px with motion, the
  * header pins for two screens of scrolling ("After school, brighter."): the photo shrinks into a
  * rounded tile in the upper right, four clip tiles fly in from the edges and settle, the headline
  * rises into the clear space between them, the tiles brighten as their navy veils clear while a
- * gold arc draws under "brighter.", and at the end the tiles drift apart. Transforms and opacity
+ * gold brush stroke paints on under "brighter.", and at the end the tiles drift apart. Transforms and opacity
  * only, scrubbed, so it all reverses. Below 768px or without motion the header is just the
  * opening photo; BrighterGrid follows it.
  */
@@ -148,7 +148,7 @@ export function Hero() {
 
         const letters = gsap.utils.toArray<HTMLElement>("h1 [data-letter]");
         const word = root.current?.querySelector<HTMLElement>("h1 [data-underline-word]");
-        const smile = root.current?.querySelector<SVGSVGElement>("h1 svg");
+        const stroke = root.current?.querySelector<SVGSVGElement>("h1 svg");
         const turn = (i: number) => (i % 2 ? 5 : -5);
         const drop = (distance: number, fade: boolean) => {
           const tl = gsap.timeline();
@@ -172,9 +172,10 @@ export function Hero() {
           .from("[data-hero-body]", { opacity: 0, y: 24, duration: 0.8, ease: RISE, stagger: 0.08 }, 0.45)
           // Beat 2: "happy." lands letter by letter.
           .add(drop(0.35, true), 0.55)
-          // Beat 3: the smile draws left to right, then the word lifts once.
-          .fromTo("h1 [data-underline-path]", { strokeDashoffset: 1.05 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" }, ">-0.05")
-          .to([word, smile].filter(Boolean), { y: -4, duration: 0.15, ease: "power2.out", yoyo: true, repeat: 1 }, ">");
+          // Beat 3: once the last letter has landed, the brush stroke paints on left to right, then
+          // the word lifts once.
+          .fromTo("h1 [data-underline-path]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: BRUSH, autoRound: false }, ">")
+          .to([word, stroke].filter(Boolean), { y: -4, duration: 0.15, ease: "power2.out", yoyo: true, repeat: 1 }, ">");
 
         let replaying: gsap.core.Timeline | null = null;
         replay.current = () => {
@@ -327,10 +328,10 @@ export function Hero() {
         // y is explicit so a remount (React dev mode) cannot inherit a leftover pixel offset.
         tl.fromTo("[data-scene] [data-reveal-line]", { y: 0, yPercent: 118 }, { y: 0, yPercent: 0, stagger: 0.05, duration: 0.16 }, 0.24);
 
-        // 4. The veils clear, and the gold arc draws under "brighter." as they do.
+        // 4. The veils clear, and the brush stroke paints on under "brighter." as they do.
         tl.fromTo(veils, { opacity: DIM }, { opacity: 0, duration: 0.38, immediateRender: false }, 0.44)
           .to("[data-film-veil]", { opacity: 0, duration: 0.38 }, 0.44)
-          .fromTo("[data-scene] [data-underline-path]", { strokeDashoffset: 1.05 }, { strokeDashoffset: 0, duration: 0.22 }, 0.6);
+          .fromTo("[data-scene] [data-underline-path]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.22, autoRound: false }, 0.6);
 
         // 5. The tiles drift apart at different speeds as the next section arrives.
         const end = DRIFT;

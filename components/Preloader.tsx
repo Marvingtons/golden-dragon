@@ -2,29 +2,36 @@
 
 import { useId, useRef } from "react";
 import { CustomEase } from "gsap/CustomEase";
+import { BRUSH_PASSES, BRUSH_RING } from "@/components/brand/brush";
 import { Logo } from "@/components/brand/Logo";
 import { NAME_1, NAME_2, WORDS } from "@/components/brand/paths";
+import { GoldGradient } from "@/components/gold/GoldGradient";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { motto } from "@/content/site";
 import { gsap, MOTION, refreshInPageOrder, useGSAP } from "@/lib/motion";
 import { announcePreloaderDone, isPreloading, releasePreloader, SEEN_KEY } from "@/lib/preloader";
 
 gsap.registerPlugin(CustomEase);
-// The prototype's curves (reference/hwgd-brand-assets/hwgd-preloader-three-arcs.html).
+// The prototype's curves (reference/hwgd-preloader-brush.html).
 const POP = CustomEase.create("hwgd-pop", "M0,0 C0.2,1.5 0.4,1 1,1");
-const SWEEP = CustomEase.create("hwgd-sweep", "M0,0 C0.5,0 0.15,1 1,1");
-const EXIT = CustomEase.create("hwgd-exit", "M0,0 C0.7,0 0.2,1 1,1");
+const PAINT = CustomEase.create("hwgd-paint", "M0,0 C0.45,0 0.2,1 1,1");
+const WIPE = CustomEase.create("hwgd-wipe", "M0,0 C0.55,0 0.2,1 1,1");
 
 /** Seconds from the start. */
 const T = { arcs: [0.16, 0.59, 1.02], pulse: 1.4, exit: 1.98, failSafe: 4.5 };
 
-/** A third of the unit circle, clockwise from a0 to a1 degrees (0 is 3 o'clock). */
-function arc(a0: number, a1: number) {
-  const r = Math.PI / 180;
-  const p = (a: number) => `${Math.cos(a * r).toFixed(5)},${Math.sin(a * r).toFixed(5)}`;
-  return `M${p(a0)} A1,1 0 0 1 ${p(a1)}`;
-}
-const ARCS = [arc(-150, -30), arc(-30, 90), arc(90, 210)];
+/**
+ * The mask line that paints each brushed arc on: a clean arc of the ring's radius (100, centred in
+ * the 240 box), from 5 degrees before the brush arc starts to 140 degrees after.
+ */
+const RING_MASKS = [
+  "M29.37,77.74 A100,100 0 0 1 218.48,102.64",
+  "M201.92,62.64 A100,100 0 0 1 85.80,213.97",
+  "M128.72,219.62 A100,100 0 0 1 55.72,43.40",
+];
+
+/** Each wipe pass starts this far off screen (in the panel's 1000-wide box): 1 and 3 to the left, 2 to the right. */
+const PASS_FROM = [-1750, 1750, -1750];
 
 const tabVisible = () =>
   new Promise<void>((resolve) => {
@@ -38,32 +45,34 @@ const tabVisible = () =>
   });
 
 /**
- * "Three arcs" preloader, first homepage load of a session only. A gold ring is drawn in three
- * arcs, one per motto word, while the parts of the HWGD mark land; the ring pulses, the name
- * appears, then the ring opens into a window onto the hero and the logo flies to the nav.
+ * Preloader, first homepage load of a session only. A brushed gold ring is painted in three arcs,
+ * one per motto word, while the parts of the HWGD mark land; the ring pulses and the name appears.
+ * Then the lockup lets go in place and three brush passes wipe the navy away, top, middle,
+ * bottom. The real nav is under the panel the whole time.
  *
  * Server-rendered and hidden in CSS; the boot script (lib/motion-boot.ts) shows it before the
- * first paint. Never shown with reduced motion. The hero's entrance starts as the window opens.
+ * first paint. Never shown with reduced motion. The hero's entrance starts under the wipe.
  */
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
   const lenisRef = useLenisRef();
   const mounted = useRef(false);
-  const gradient = `ring-${useId().replace(/:/g, "")}`;
+  const id = useId().replace(/:/g, "");
+  const gradient = `ring-g-${id}`;
+  const panelMask = `panel-m-${id}`;
 
   useGSAP(
     () => {
       const overlay = root.current;
       if (!overlay || !isPreloading()) return;
       const pick = <E extends Element>(s: string) => overlay.querySelector<E>(s);
-      const iris = pick<HTMLElement>("[data-iris]");
+      const panel = pick<SVGSVGElement>("[data-panel]");
       const ring = pick<SVGSVGElement>("[data-ring]");
       const logo = pick<HTMLElement>("[data-logo]");
-      const logoArt = logo?.querySelector("svg");
       const name = pick<HTMLElement>("[data-name]");
-      if (!iris || !ring || !logo || !logoArt || !name) return;
+      if (!panel || !ring || !logo || !name) return;
 
-      gsap.matchMedia().add(MOTION, (context) => {
+      gsap.matchMedia().add(MOTION, () => {
         let live = true;
         let opened = false;
         let failSafe = 0;
@@ -74,7 +83,7 @@ export function Preloader() {
           lenisRef?.current?.start();
         };
 
-        // The hero starts its own entrance under the opening window.
+        // The hero starts its own entrance under the wipe.
         const open = () => {
           if (opened) return;
           opened = true;
@@ -94,16 +103,18 @@ export function Preloader() {
             // Storage is blocked: nothing to remember.
           }
           open();
-          unlock(); // also reveals the real nav logo
+          unlock();
         };
 
         const part = (i: number) => logo.querySelector(`[data-part="${i}"]`);
+        const paints = ring.querySelectorAll("[data-paint]");
         const tl = gsap.timeline({ paused: true });
 
-        // One movement: an arc sweeps a third of the ring, parts of the mark land, a word shows.
+        // One movement: a brushed arc is painted, parts of the mark land, a word shows.
+        // (autoRound off: the dash offset runs 1 to 0, and GSAP would round it to whole pixels.)
         const move = (n: number, parts: (Element | null)[], from: [number, number]) => {
           const t = T.arcs[n]!;
-          tl.to(ring.querySelectorAll("path")[n]!, { strokeDashoffset: 0, duration: 0.4, ease: SWEEP }, t);
+          tl.fromTo(paints[n]!, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.43, ease: PAINT, autoRound: false }, t);
           parts.forEach((p, i) => {
             if (!p) return;
             tl.fromTo(
@@ -119,8 +130,9 @@ export function Preloader() {
               .to(word, { opacity: 0, y: -8, duration: 0.097, ease: "power2.out" }, t + 0.06 + 0.343);
         };
 
-        // The CSS centring becomes GSAP's, so scale and travel compose with it.
+        // The CSS centring becomes GSAP's, so scaling composes with it.
         gsap.set(logo, { x: 0, y: 0, xPercent: -29.9, yPercent: -50.3 });
+        gsap.set(name, { x: 0, xPercent: -50 });
         move(0, [part(1), part(2), part(0)], [0, 14]); // H, W, cap
         move(1, [part(3)], [-14, 0]); // G
         move(2, [part(5), part(4)], [12, 8]); // D, figure
@@ -131,51 +143,20 @@ export function Preloader() {
         tl.fromTo("[data-name] [data-n='1']", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.32, ease: "power2.out" }, T.pulse);
         tl.fromTo("[data-name] [data-n='2']", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.32, ease: "power2.out" }, T.pulse + 0.09);
 
-        // Exit: the ring's inside clears into a window onto the hero, then ring and window grow
-        // past the screen edges.
+        // Exit. The lockup lets go in place: the mark and name shrink a touch as they fade, the
+        // ring grows and turns.
         const t0 = T.exit;
-        const grow = () => Math.ceil(Math.hypot(window.innerWidth, window.innerHeight) / (ring.getBoundingClientRect().width / 2)) + 1;
-        tl.to(iris, { backgroundColor: "rgba(20, 32, 59, 0)", duration: 0.3, ease: "power2.out" }, t0);
-        tl.to(name, { opacity: 0, duration: 0.22, ease: "power2.in" }, t0);
-        tl.to(iris, { scale: grow, duration: 0.9, ease: EXIT }, t0 + 0.12);
-        tl.to(ring, { scale: grow, duration: 0.9, ease: EXIT }, t0 + 0.12);
-        tl.to(ring, { opacity: 0, duration: 0.3, ease: "none" }, t0 + 0.12 + 0.6);
-        tl.call(open, undefined, t0 + 0.06);
-
-        // The mark flies onto the nav's mark (mark only: the nav never shows the text lines),
-        // taking on the nav's color as it lands.
-        tl.call(
-          () => {
-            const target = document.querySelector("[data-nav-logo] svg");
-            if (!target) return;
-            const a = logo.getBoundingClientRect();
-            const b = target.getBoundingClientRect();
-            const tone = getComputedStyle(target).color;
-            // The mark's box inside the full logo (viewBox 0 0 512 168; mark 30 39 246 91).
-            const markW = (a.width * 246) / 512;
-            const k = b.width / markW;
-            const cx = a.left + a.width / 2;
-            const cy = a.top + a.height / 2;
-            const mx = a.left + (a.width * 153) / 512;
-            const my = a.top + (a.height * 84.5) / 168;
-            const scale = Number(gsap.getProperty(logo, "scale")) || 1;
-            context.add(() => {
-              // Scaling turns about the logo's centre, so the mark's centre lands at
-              // centre + k * (mark - centre): move by whatever is left over.
-              gsap.to(logo, {
-                x: `+=${b.left + b.width / 2 - cx - k * (mx - cx)}`,
-                y: `+=${b.top + b.height / 2 - cy - k * (my - cy)}`,
-                scale: scale * k,
-                duration: 0.82,
-                ease: EXIT,
-              });
-              gsap.to(logoArt, { color: tone, duration: 0.4, delay: 0.42, ease: "power1.inOut" });
-            });
-          },
-          undefined,
-          t0 + 0.14,
-        );
-        tl.call(finish, undefined, t0 + 1.04);
+        tl.to([logo, name], { opacity: 0, scale: 0.965, duration: 0.28, ease: "power2.in" }, t0);
+        tl.to(ring, { opacity: 0, scale: 1.06, rotate: 14, duration: 0.34, ease: "power2.in" }, t0);
+        // Then three brush passes wipe the navy away, top, middle, bottom. Each slides in bristle
+        // end first, so the leading edge of the wipe is ragged like a real brush.
+        panel.querySelectorAll("[data-pass]").forEach((pass, i) => {
+          tl.fromTo(pass, { x: PASS_FROM[i] }, { x: 0, duration: 0.62, ease: WIPE }, t0 + 0.16 + i * 0.14);
+        });
+        // A last fade clears any slivers the passes leave.
+        tl.to(panel, { opacity: 0, duration: 0.16, ease: "none" }, t0 + 0.9);
+        tl.call(open, undefined, t0 + 0.33);
+        tl.call(finish, undefined, t0 + 1.08);
 
         const run = async () => {
           await tabVisible();
@@ -204,7 +185,22 @@ export function Preloader() {
 
   return (
     <div ref={root} aria-hidden="true" className="preloader pointer-events-none fixed inset-0 z-[60] overflow-hidden">
-      <div data-iris className="preloader-iris" />
+      {/* The navy panel: one rect, masked. The mask is white, with the three brush passes in black
+          waiting off screen; where a pass covers the screen, the navy is gone. Transforms on the
+          shapes inside this one mask repaint; a mask on an element inside a mask does not (Chrome). */}
+      <svg data-panel className="preloader-panel" viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <defs>
+          <mask id={panelMask} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="600">
+            <rect width="1000" height="600" fill="#fff" />
+            {BRUSH_PASSES.map((d, i) => (
+              <g key={i} data-pass style={{ transform: `translateX(${PASS_FROM[i]}px)` }}>
+                <path d={d} fill="#000" />
+              </g>
+            ))}
+          </mask>
+        </defs>
+        <rect width="1000" height="600" fill="var(--navy)" mask={`url(#${panelMask})`} />
+      </svg>
 
       {motto.map(({ word, label }) => (
         <div key={word} data-word className="preloader-word">
@@ -219,16 +215,21 @@ export function Preloader() {
         </div>
       ))}
 
-      <svg data-ring className="preloader-ring" viewBox="-1 -1 2 2">
+      {/* The brushed ring: three filled arcs, each painted on through its own mask (a clean arc
+          stroke whose dash offset runs from 1 to 0). */}
+      <svg data-ring className="preloader-ring" viewBox="0 0 240 240">
         <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--gold-hi)" }} />
-            <stop offset="0.55" style={{ stopColor: "var(--gold)" }} />
-            <stop offset="1" style={{ stopColor: "var(--gold-lo)" }} />
-          </linearGradient>
+          <GoldGradient id={gradient} mid={0.55} diagonal />
+          {RING_MASKS.map((d, i) => (
+            <mask key={d} id={`ring-m${i}-${id}`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="280" height="280">
+              <path data-paint d={d} pathLength={1} />
+            </mask>
+          ))}
         </defs>
-        {ARCS.map((d) => (
-          <path key={d} d={d} pathLength={1} stroke={`url(#${gradient})`} />
+        {BRUSH_RING.map((d, i) => (
+          <g key={i} fill={`url(#${gradient})`} mask={`url(#ring-m${i}-${id})`}>
+            <path d={d} />
+          </g>
         ))}
       </svg>
 

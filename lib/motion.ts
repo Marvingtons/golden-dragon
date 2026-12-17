@@ -25,6 +25,8 @@ export const FINE = "(hover: hover) and (pointer: fine)";
 export const RISE = CustomEase.create("hwgd-rise", "0.2,0.7,0.2,1");
 /** The circle reveal's curve. */
 export const IRIS = CustomEase.create("hwgd-iris", "0.7,0,0.2,1");
+/** A brush-stroke underline painting on. */
+export const BRUSH = CustomEase.create("hwgd-brush", "0.5,0,0.15,1");
 /** The quiet entrance: rise this far, over this long. */
 export const ENTRANCE = { y: 24, duration: 0.7 };
 

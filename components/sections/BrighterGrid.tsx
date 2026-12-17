@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Clip } from "@/components/Clip";
 import { RevealHeadline } from "@/components/sections/Hero";
 import { hero } from "@/content/site";
-import { gsap, MOTION, useGSAP } from "@/lib/motion";
+import { BRUSH, gsap, MOTION, useGSAP } from "@/lib/motion";
 
 /** Below 768px, and at every width without motion, in place of the pinned scene. */
 const SMALL = `(max-width: 767px) and ${MOTION}`;
@@ -12,7 +12,7 @@ const SMALL = `(max-width: 767px) and ${MOTION}`;
 /**
  * "After school, brighter." without pinning: the headline, then the four clips two by two. With
  * motion, the lines rise through their masks, the tiles enter in a stagger under a navy veil that
- * clears as they come up the screen, and the gold arc draws under "brighter.". Without
+ * clears as they come up the screen, and the gold brush stroke paints on under "brighter.". Without
  * motion it is all simply there.
  */
 export function BrighterGrid() {
@@ -28,8 +28,8 @@ export function BrighterGrid() {
         );
         gsap.fromTo(
           "[data-underline-path]",
-          { strokeDashoffset: 1.05 },
-          { strokeDashoffset: 0, duration: 0.9, ease: "power2.inOut", delay: 0.5, scrollTrigger: { trigger: root.current, start: "top 80%", once: true } },
+          { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, duration: 0.7, ease: BRUSH, autoRound: false, delay: 0.5, scrollTrigger: { trigger: root.current, start: "top 80%", once: true } },
         );
         gsap.utils.toArray<HTMLElement>("[data-grid-tile]").forEach((tile, i) => {
           gsap.fromTo(

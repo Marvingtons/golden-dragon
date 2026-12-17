@@ -49,23 +49,21 @@
   html.pre [data-intro] { opacity: 0; }
 }
 
-/* Preloader ("Three arcs"): hidden unless the boot script marks this load (lib/motion-boot.ts).
-   Laid out in CSS so the server-rendered panel is right from the first paint. --mw is the mark's
-   width, --r the ring's radius. Kept out of the layers above, where Tailwind drops rules for class
-   names it cannot find in the markup. */
+/* Preloader: hidden unless the boot script marks this load (lib/motion-boot.ts). Laid out in CSS
+   so the server-rendered panel is right from the first paint. --mw is the mark's width, --r the
+   ring's radius. Kept out of the layers above, where Tailwind drops rules for class names it cannot
+   find in the markup. */
 .preloader { display: none; --mw: min(300px, 56vw); --r: calc(var(--mw) * .76); }
 html.preload .preloader { display: block; }
-/* The navy panel is the iris's shadow; fading the iris itself opens a round window on the page. */
-.preloader-iris, .preloader-ring {
-  position: absolute; left: 50%; top: 44%;
-  width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+/* The navy panel, stretched to the screen; the brush passes wipe it away through its mask. */
+.preloader-panel { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The ring's 240 box holds a circle of radius 100, so the box is 2.4 radii wide. */
+.preloader-ring {
+  position: absolute; left: 50%; top: 44%; overflow: visible;
+  width: calc(var(--r) * 2.4); height: calc(var(--r) * 2.4); margin: calc(var(--r) * -1.2) 0 0 calc(var(--r) * -1.2);
+  will-change: transform;
 }
-.preloader-iris { border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 220vmax var(--navy); will-change: transform; }
-.preloader-ring { overflow: visible; filter: drop-shadow(0 0 10px rgba(253, 189, 51, .45)); will-change: transform; }
-.preloader-ring path {
-  fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
-  vector-effect: non-scaling-stroke;
-}
+.preloader-ring [data-paint] { fill: none; stroke: #fff; stroke-width: 34; stroke-dasharray: 1; stroke-dashoffset: 1; }
 /* The full logo, placed so the mark (29.9% across, 50.3% down) sits 10.5% of its width above
    the ring's centre. */
 .preloader-logo { position: absolute; left: 50%; top: calc(44% - var(--mw) * .105); width: calc(var(--mw) / .465); transform: translate(-29.9%, -50.3%); }
@@ -73,8 +71,6 @@ html.preload .preloader { display: block; }
 .preloader-name { position: absolute; left: 50%; top: calc(44% + var(--mw) * .125); width: calc(var(--mw) * 240 / 238); transform: translateX(-50%); }
 .preloader-name g { opacity: 0; }
 .preloader-word { position: absolute; left: 0; right: 0; top: calc(44% + var(--r) + 34px); text-align: center; opacity: 0; }
-/* The nav logo stays hidden while the preloader's logo flies to it. */
-html.preload [data-nav-logo] { visibility: hidden; }
 /* The reserved gutter keeps the page from changing width when the scrollbar comes back. */
 html.preload { overflow: hidden; scrollbar-gutter: stable; }
 /* Otherwise <body> turns into a second scroll container and reserves a gutter of its own. */

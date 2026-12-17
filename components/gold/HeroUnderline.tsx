@@ -1,26 +1,35 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { BRUSH_UNDERLINES } from "@/components/brand/brush";
 import { GoldGradient } from "@/components/gold/GoldGradient";
 
-const STROKE = 10;
+/** The brush shapes' box. */
+const W = 600;
+const H = 48;
 
 /**
- * The gold stroke under the hero's highlighted word (marked data-underline-word). It sits in
- * the positioned heading, outside the line masks, and is placed under the word by measurement.
- * `smile` curves it up at both ends. The entrance draws it; without motion it is simply there.
+ * A gold brush stroke under the heading's highlighted word (marked data-underline-word). It sits
+ * in the positioned heading, outside the line masks, and is placed under the word by measurement:
+ * 108% of the word's width, starting just left of its first letter. `stroke` picks one of the two
+ * brush shapes, so neighbouring headings do not repeat.
+ *
+ * The shape is filled, so it is painted on through a mask: one thick straight line along the
+ * stroke (data-underline-path, pathLength 1) whose stroke-dashoffset runs from 1 to 0. It rests at
+ * 0, fully painted, so without motion the stroke is simply there. Tween the offset with
+ * autoRound: false, or GSAP rounds it to whole pixels and the stroke jumps on in one step.
  */
-export function HeroUnderline({ smile = false }: { smile?: boolean }) {
+export function HeroUnderline({ stroke }: { stroke: 1 | 2 }) {
   const svg = useRef<SVGSVGElement>(null);
-  const path = useRef<SVGPathElement>(null);
-  const gradient = `gold-${useId().replace(/:/g, "")}`;
+  const id = useId().replace(/:/g, "");
+  const gradient = `brush-g-${id}`;
+  const mask = `brush-m-${id}`;
 
   useEffect(() => {
     const el = svg.current;
-    const line = path.current;
     const heading = el?.parentElement;
     const word = heading?.querySelector<HTMLElement>("[data-underline-word]");
-    if (!el || !line || !heading || !word) return;
+    if (!el || !heading || !word) return;
 
     const place = () => {
       // Offsets ignore the intro's transforms, so this is the word's resting place.
@@ -30,22 +39,12 @@ export function HeroUnderline({ smile = false }: { smile?: boolean }) {
         x += n.offsetLeft;
         y += n.offsetTop;
       }
-      const w = word.offsetWidth;
       const em = parseFloat(getComputedStyle(heading).fontSize);
-      const h = STROKE * 3;
-      el.style.left = `${x - STROKE}px`;
-      el.style.top = `${y + word.offsetHeight + em * 0.06}px`;
-      el.setAttribute("width", String(w + STROKE * 2));
-      el.setAttribute("height", String(h));
-      const s = STROKE;
-      line.setAttribute(
-        "d",
-        smile
-          ? // A shallow upward curve, like a smile under the word.
-            `M${s},${h * 0.2}Q${w / 2 + s},${h * 0.95} ${w + s},${h * 0.2}`
-          : // A slight swoosh, lifting at the end.
-            `M${s},${h * 0.45}Q${w * 0.45 + s},${h * 0.85} ${w + s},${h * 0.3}`,
-      );
+      const w = word.offsetWidth * 1.08;
+      el.style.left = `${x - word.offsetWidth * 0.02}px`;
+      el.style.top = `${y + em * 0.97}px`;
+      el.style.width = `${w}px`;
+      el.style.height = `${(w * H) / W}px`;
     };
 
     place();
@@ -53,31 +52,35 @@ export function HeroUnderline({ smile = false }: { smile?: boolean }) {
     observer.observe(heading);
     void document.fonts.ready.then(place);
     return () => observer.disconnect();
-  }, [smile]);
+  }, []);
 
   return (
     <svg
       ref={svg}
       aria-hidden="true"
       focusable="false"
-      className="pointer-events-none absolute left-0 top-0 overflow-visible"
-      width="0"
-      height="0"
+      viewBox={`0 0 ${W} ${H}`}
+      className="pointer-events-none absolute left-0 top-0 h-0 w-0 overflow-visible"
     >
       <defs>
-        <GoldGradient id={gradient} />
+        <GoldGradient id={gradient} mid={0.6} />
+        {/* Wide enough to cover the flecks around the stroke. */}
+        <mask id={mask} maskUnits="userSpaceOnUse" x="-20" y="-20" width={W + 60} height={H + 42}>
+          <path
+            data-underline-path
+            d={`M-10,24 L${W + 40},24`}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="80"
+            pathLength={1}
+            strokeDasharray="1"
+            strokeDashoffset={0}
+          />
+        </mask>
       </defs>
-      <path
-        ref={path}
-        data-underline-path
-        fill="none"
-        stroke={`url(#${gradient})`}
-        strokeWidth={STROKE}
-        strokeLinecap="round"
-        pathLength={1}
-        strokeDasharray="1 1.1"
-        strokeDashoffset={0}
-      />
+      <g fill={`url(#${gradient})`} mask={`url(#${mask})`}>
+        <path d={BRUSH_UNDERLINES[stroke - 1]} />
+      </g>
     </svg>
   );
 }
