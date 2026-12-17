@@ -106,7 +106,7 @@ export function Preloader() {
           unlock();
         };
 
-        const part = (i: number) => logo.querySelector(`[data-part="${i}"]`);
+        const part = (i: number) => logo.querySelector(`.m${i}`);
         const paints = ring.querySelectorAll("[data-paint]");
         const tl = gsap.timeline({ paused: true });
 

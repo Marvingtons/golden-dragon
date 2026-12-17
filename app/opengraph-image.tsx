@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { LINE1, LINE2, LINE3, MARK } from "@/components/brand/paths";
+import { LINE1, LINE2, LINE3, MARK } from "@/components/brand/logo-paths";
 
 /** The social preview: the white full logo on the brand navy. Built at build time. */
 export const alt = "HWGD Academy";

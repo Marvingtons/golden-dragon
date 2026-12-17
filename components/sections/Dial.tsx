@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { useId } from "react";
-import { MARK } from "@/components/brand/paths";
 import { DIAL_RING, SEAL_GLYPHS } from "@/components/brand/dial";
 import { Logo } from "@/components/brand/Logo";
 import { GoldGradient } from "@/components/gold/GoldGradient";
@@ -167,9 +166,7 @@ export function Dial({ className = "", onPick }: DialProps) {
       </div>
 
       <div data-cap aria-hidden="true" className="dial-cap">
-        <svg viewBox="32 41 75 56" fill="#fff" className="block h-auto w-full">
-          <path d={MARK[0]} />
-        </svg>
+        <Logo variant="cap" tone="white" decorative className="h-auto w-full" />
       </div>
 
       {PARTS.map((part, i) => {

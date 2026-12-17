@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { MARK } from "@/components/brand/paths";
+import { Logo } from "@/components/brand/Logo";
 import { CircleWipe } from "@/components/gold/CircleWipe";
 import { drawPill, PillRing } from "@/components/gold/PillRing";
 import { visit } from "@/content/site";
 import { gsap, MOTION, ScrollTrigger, useGSAP } from "@/lib/motion";
 
-/** MARK is cap, H, W, G, figure, D. The parts land H, W, cap, G, D, figure, each from its side. */
+/** The mark is .m0 to .m5: cap, H, W, G, figure, D. The parts land H, W, cap, G, D, figure, each from its side. */
 const ORDER: { part: number; from: [number, number] }[] = [
   { part: 1, from: [0, 40] },
   { part: 2, from: [0, 40] },
@@ -33,7 +33,7 @@ export function Footer() {
       gsap.matchMedia().add(MOTION, () => {
         const mark = root.current?.querySelector("[data-big-mark]");
         if (!mark) return;
-        const part = (i: number) => mark.querySelector(`[data-part="${i}"]`);
+        const part = (i: number) => mark.querySelector(`.m${i}`);
         const state = { p: 0 };
         // The ring's rect mounts after it measures itself, so read the ref on every frame.
         const draw = () => drawPill(ring.current, state.p);
@@ -72,13 +72,9 @@ export function Footer() {
             track
             className="absolute -left-[7%] -top-[16%] h-[132%] w-[114%] text-white"
           />
-          <svg data-big-mark role="img" aria-label="HWGD Academy" viewBox="30 39 246 91" fill="currentColor" className="block h-auto w-full overflow-visible">
-            <g fillRule="evenodd">
-              {MARK.map((d, i) => (
-                <path key={i} data-part={i} d={d} />
-              ))}
-            </g>
-          </svg>
+          <div data-big-mark>
+            <Logo variant="mark" className="h-auto w-full overflow-visible" />
+          </div>
         </div>
         <div className="mt-[16vh] flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-[14px] text-white/75">
           <span>{visit.footer.name}</span>

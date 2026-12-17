@@ -545,7 +545,7 @@ export function Nav() {
             style={{ transform: pill ? `scale(${MARK_SCALE})` : "scale(1)" }}
           >
             {/* Mark only: the full logo's text lines are unreadable at nav size. */}
-            <Logo variant="mark" tone={pill ? "navy" : "white"} className="h-[44px] w-auto !text-current" />
+            <Logo variant="mark" tone={pill ? "navy" : "white"} decorative className="h-[44px] w-auto !text-current" />
           </Link>
         </div>
 
