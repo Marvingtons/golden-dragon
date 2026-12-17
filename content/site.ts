@@ -39,6 +39,8 @@ export const business = {
       opens: "09:00",
       closes: "18:00",
       label: "Mon to Fri 9:00 AM to 6:00 PM",
+      /** School pickup runs on these days: the status chip says "pickup until". */
+      pickup: true,
     },
     { days: ["Saturday"], opens: "10:00", closes: "18:00", label: "Sat 10:00 AM to 6:00 PM" },
   ],
@@ -91,21 +93,59 @@ export const pages = {
 export const nav = {
   label: "Main",
   brand: { label: business.shortName, href: "/" },
-  // Root-relative so the anchors also work from the inner pages.
+  // Root-relative so the anchors also work from the inner pages. `zh` rolls in on hover and sits
+  // under each link in the phone menu. `preview` is the program card (programs.cards) the link's
+  // hover panel shows.
+  // confirm translations with client
   links: [
-    { label: "After School", href: "/#afternoon" },
-    { label: "Camps", href: "/#programs" },
-    { label: "Martial Arts", href: "/#programs" },
-    { label: "Enrichment", href: "/#classes" },
-    { label: "Visit", href: "/#visit" },
+    { label: "After School", zh: "课后班", href: "/#afternoon", preview: 0 },
+    { label: "Camps", zh: "夏令营", href: "/#programs", preview: 1 },
+    { label: "Martial Arts", zh: "武术", href: "/#programs", preview: 2 },
+    { label: "Enrichment", zh: "兴趣班", href: "/#classes", preview: 3 },
+    { label: "Visit", zh: "参观", href: "/#visit" },
   ],
   cta: { label: "Register", href: REGISTER },
-} as const satisfies { label: string; brand: Link; links: readonly Link[]; cta: Link };
+  tour: { label: "Book a tour", href: "/#visit" },
+  menu: { open: "Menu", close: "Close" },
+  /** The open-now chip, worked out from business.hours in the school's time zone. */
+  status: {
+    timeZone: "America/Los_Angeles",
+    openPickup: "Open now, pickup until {time}",
+    open: "Open now, until {time}",
+    opens: "Opens {day} {time}",
+    today: "today",
+    tomorrow: "tomorrow",
+  },
+} as const satisfies {
+  label: string;
+  brand: Link;
+  links: readonly (Link & { zh: string; preview?: number })[];
+  cta: Link;
+  tour: Link;
+  menu: { open: string; close: string };
+  status: Record<string, string>;
+};
 
 export const hero = {
   headline: ["Busy, safe", "and happy."],
+  /** The word the gold stroke underlines on load. Must appear in `headline`. */
+  highlight: "happy.",
   body: "School pickup, homework help, enrichment and martial arts in Sorrento Valley, until 6:00 PM.",
+  /** The primary button under the headline. */
+  tour: { label: "Book a tour", href: "#visit" },
   reveal: ["After school,", "brighter."],
+  /** The word the gold arc draws under at the end of the scene. Must appear in `reveal`. */
+  revealHighlight: "brighter.",
+  /**
+   * The four clip tiles that fly in around the reveal headline. `slot` is the tile's place on
+   * desktop; the hero photo itself becomes the upper-right tile.
+   */
+  tiles: [
+    { label: "Homework", clip: "/clips/clip-homework", slot: "upper-left" },
+    { label: "Science", clip: "/clips/clip-science", slot: "lower-left" },
+    { label: "Art", clip: "/clips/clip-art", slot: "lower-right" },
+    { label: "Movement", clip: "/clips/clip-movement", slot: "circle" },
+  ],
   photo: {
     src: "/img/hero-4k.jpg",
     alt: "A smiling girl in a pink dress raises her hand while classmates stand beside her in the studio",
@@ -118,21 +158,70 @@ export const hero = {
   } as PhotoSlot,
 } as const;
 
-const PRELOADER_SIZES = "(min-width: 700px) 56vw, 86vw";
+/** The motto shown one word per arc in the preloader, and as the motto section's panels. The Chinese words are outlined SVGs. */
+export const motto = [
+  { word: "confidence", label: "CONFIDENCE" },
+  { word: "discipline", label: "DISCIPLINE" },
+  { word: "strength", label: "STRENGTH" },
+] as const;
 
-/** Photo sequence on the first homepage load of a session. The last photo opens into the hero. */
-export const preloader = {
-  photos: [
-    { src: "/img/row-pickup.jpg", sizes: PRELOADER_SIZES },
-    { src: "/img/row-enrichment.jpg", sizes: PRELOADER_SIZES },
-    { src: "/img/pair-art.jpg", sizes: PRELOADER_SIZES },
-    { src: "/img/row-movement.jpg", sizes: PRELOADER_SIZES },
-    hero.photo,
-  ] as readonly Pick<PhotoSlot, "src" | "position" | "sizes">[],
-  /** Frame width in vw at each cut. The hero photo starts at the last step. */
-  frame: { wideQuery: "(min-width: 700px)", wide: [26, 34, 44, 56], narrow: [56, 66, 76, 86] },
-  /** Seconds. */
-  timing: { cut: 0.45, open: 0.9, minimum: 2.2, giveUpAfter: 5 },
+export type ValuePanel = {
+  readonly word: (typeof motto)[number]["word"];
+  /** The Chinese word, for screen readers. The visible one is an outline from components/brand/paths.ts. */
+  readonly chinese: string;
+  readonly english: string;
+  readonly line: string;
+  readonly photo: PhotoSlot;
+};
+
+/** The motto section after the programs: one panel per value. */
+export const values = {
+  ariaLabel: "Our motto",
+  // draft copy, confirm with client
+  panels: [
+    {
+      word: "confidence",
+      chinese: "自信",
+      english: "Confidence",
+      line: "Kids try something new here and find out they can do it.",
+      photo: {
+        src: "/img/pair-art.jpg",
+        alt: "Two children holding up the paintings they made",
+        label: "Photo",
+        tone: "dusk",
+        position: "center 30%",
+        sizes: "(min-width: 768px) 30vw, 70vw",
+      },
+    },
+    {
+      word: "discipline",
+      chinese: "自律",
+      english: "Discipline",
+      line: "Homework first, practice every week, and small habits that stick.",
+      photo: {
+        src: "/img/peek-martial.jpg",
+        alt: "A student in a wushu uniform holding a low stance",
+        label: "Photo",
+        tone: "dusk",
+        position: "center 35%",
+        sizes: "(min-width: 768px) 30vw, 70vw",
+      },
+    },
+    {
+      word: "strength",
+      chinese: "自强",
+      english: "Strength",
+      line: "Strong bodies, steady minds, and friends to grow up with.",
+      photo: {
+        src: "/img/peek-fitness.jpg",
+        alt: "Two children in team uniforms stretching side by side",
+        label: "Photo",
+        tone: "dusk",
+        position: "center 25%",
+        sizes: "(min-width: 768px) 30vw, 70vw",
+      },
+    },
+  ] as readonly ValuePanel[],
 } as const;
 
 export const statement = {
@@ -169,6 +258,10 @@ export type AfternoonPart = {
 
 export const afternoon = {
   title: "Four parts, every school day.",
+  /** The clock runs from the first stop's time to the last. */
+  // sample times, confirm with client
+  times: ["14:30", "15:15", "16:15", "17:00", "18:00"],
+  /** One stop per time, in order. */
   parts: [
     {
       title: "Pickup",
@@ -220,6 +313,18 @@ export const afternoon = {
         sizes: "(min-width: 700px) 44vw, 88vw",
       },
     },
+    // draft copy, confirm with client. Stand-in photo: a still from the spare staff clip.
+    {
+      title: "Parent pickup",
+      body: "Parents collect their child by 6:00 PM, and staff sign every student out.",
+      photo: {
+        src: "/clips/clip-staff.jpg",
+        alt: "A staff member in an HWGD shirt sitting with a student",
+        label: "Photo",
+        tone: "dusk",
+        sizes: "(min-width: 700px) 44vw, 88vw",
+      },
+    },
   ] as readonly AfternoonPart[],
 } as const;
 
@@ -237,19 +342,25 @@ export type Program = {
   readonly body: string;
   readonly note: string;
   readonly link: Link;
-  readonly surface: "tangerine" | "sun" | "sage" | "lilac";
+  /**
+   * A 3-second muted loop in public/clips, without extension: `${clip}.mp4` plays and `${clip}.jpg`
+   * is its poster. Without a clip the stage shows `photo` with a slow zoom.
+   */
+  readonly clip?: string;
   readonly photo: PhotoSlot;
 };
 
 export const programs = {
   ariaLabel: "Programs",
+  /** Seconds each program stays on the stage before the next, until the visitor picks one. */
+  advance: 6,
   cards: [
     {
       title: "After School",
       body: "Daily bus pickup, homework help and enrichment for elementary and middle school students.",
       note: "Sample: rates to come from the school",
       link: { label: "Explore after school", href: "#visit" },
-      surface: "tangerine",
+      clip: "/clips/clip-homework",
       photo: {
         src: "/img/col-afterschool.jpg",
         alt: "A girl working with modelling clay at a table with a teacher and a classmate",
@@ -263,7 +374,7 @@ export const programs = {
       body: "Full-day and half-day weeks that mix academics, arts, STEM and sport, with multi-week discounts.",
       note: "Sample: 2027 dates to come",
       link: { label: "Explore camps", href: "#visit" },
-      surface: "sun",
+      clip: "/clips/clip-play",
       photo: {
         src: "/img/col-camps.jpg",
         alt: "Children on a climbing wall",
@@ -277,7 +388,7 @@ export const programs = {
       body: "Structured, age-appropriate training for kindergarten to grade 8, with a path to tournaments.",
       note: "Sample: schedule to come",
       link: { label: "Explore martial arts", href: "#visit" },
-      surface: "sage",
+      clip: "/clips/clip-movement",
       photo: {
         src: "/img/col-martial.jpg",
         alt: "Two children stretching in team uniforms",
@@ -292,7 +403,7 @@ export const programs = {
       body: "Languages, STEM, arts and performance. Children pick classes by interest, age and schedule.",
       note: "Sample: class times to come",
       link: { label: "See every class", href: "#classes" },
-      surface: "lilac",
+      clip: "/clips/clip-science",
       photo: {
         src: "/img/col-enrichment.jpg",
         alt: "A girl playing chess",
@@ -306,6 +417,8 @@ export const programs = {
 
 export type ClassItem = {
   readonly name: string;
+  /** For the two-language marquee. */
+  readonly zh: string;
   readonly category: string;
   /** Hover photo. Classes without one show a flat color. */
   readonly preview?: string;
@@ -313,21 +426,23 @@ export type ClassItem = {
 
 export const classes = {
   ariaLabel: "Twelve classes",
+  // The Chinese class names (`zh`) are for the marquee. confirm translations with client
+  marqueeLabel: "Classes in English and Chinese",
   previewLabel: "Photo",
   previewSizes: "390px",
   items: [
-    { name: "Chinese", category: "Language", preview: "/img/peek-chinese.jpg" },
-    { name: "Language Arts", category: "English" },
-    { name: "Chess", category: "Strategy", preview: "/img/peek-chess.jpg" },
-    { name: "Creative Arts", category: "Art", preview: "/img/peek-art.jpg" },
-    { name: "Acting", category: "Performance" },
-    { name: "Dance", category: "Performance", preview: "/img/peek-dance.jpg" },
-    { name: "First Lego League", category: "STEM", preview: "/img/peek-lego.jpg" },
-    { name: "Science Studies", category: "STEM", preview: "/img/peek-science.jpg" },
-    { name: "Martial Art", category: "Movement", preview: "/img/peek-martial.jpg" },
-    { name: "Fitness", category: "Movement", preview: "/img/peek-fitness.jpg" },
-    { name: "Acrobatics", category: "Movement" },
-    { name: "Strength & Conditioning", category: "Movement" },
+    { name: "Chinese", zh: "中文", category: "Language", preview: "/img/peek-chinese.jpg" },
+    { name: "Language Arts", zh: "语言艺术", category: "English" },
+    { name: "Chess", zh: "国际象棋", category: "Strategy", preview: "/img/peek-chess.jpg" },
+    { name: "Creative Arts", zh: "创意美术", category: "Art", preview: "/img/peek-art.jpg" },
+    { name: "Acting", zh: "表演", category: "Performance" },
+    { name: "Dance", zh: "舞蹈", category: "Performance", preview: "/img/peek-dance.jpg" },
+    { name: "First Lego League", zh: "乐高机器人", category: "STEM", preview: "/img/peek-lego.jpg" },
+    { name: "Science Studies", zh: "科学探究", category: "STEM", preview: "/img/peek-science.jpg" },
+    { name: "Martial Art", zh: "武术", category: "Movement", preview: "/img/peek-martial.jpg" },
+    { name: "Fitness", zh: "健身", category: "Movement", preview: "/img/peek-fitness.jpg" },
+    { name: "Acrobatics", zh: "杂技", category: "Movement" },
+    { name: "Strength & Conditioning", zh: "力量与体能", category: "Movement" },
   ] as readonly ClassItem[],
 } as const;
 
@@ -342,6 +457,15 @@ export const photoBand = {
     tone: "gold",
     sizes: "(max-aspect-ratio: 6/5) 120vh, 97vw",
   } as PhotoSlot,
+} as const;
+
+/** The ring cursor's label over clips and over photos. */
+export const cursor = { play: "Play", view: "View" } as const;
+
+export const notFound = {
+  title: "Page not found",
+  line: "This page flew off. The rest of the afternoon is still here.",
+  home: { label: "Back to the homepage", href: "/" },
 } as const;
 
 export const visit = {

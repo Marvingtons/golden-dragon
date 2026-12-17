@@ -3,10 +3,10 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { PhotoSlot, Tone } from "@/content/site";
 
 const tones: Record<Tone, string> = {
-  sand: "bg-tone-sand text-ink",
-  dusk: "bg-tone-dusk text-paper",
-  gold: "bg-tone-gold text-ink",
-  clay: "bg-tone-clay text-ink",
+  sand: "bg-tone-light text-ink",
+  dusk: "bg-tone-dark text-white",
+  gold: "bg-tone-light text-ink",
+  clay: "bg-tone-dark text-white",
 };
 
 type PhotoProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {

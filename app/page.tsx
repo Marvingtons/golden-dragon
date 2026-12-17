@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Entrances } from "@/components/Entrances";
 import { Preloader } from "@/components/Preloader";
+import { BrighterGrid } from "@/components/sections/BrighterGrid";
+import { CircleWipe } from "@/components/gold/CircleWipe";
+import { Marquee } from "@/components/sections/Marquee";
 import { Afternoon } from "@/components/sections/Afternoon";
 import { Classes } from "@/components/sections/Classes";
 import { FullPhoto } from "@/components/sections/FullPhoto";
 import { Hero } from "@/components/sections/Hero";
 import { MeasureScenes } from "@/components/sections/MeasureScenes";
+import { Motto } from "@/components/sections/Motto";
 import { Numbers } from "@/components/sections/Numbers";
 import { PhotoBand } from "@/components/sections/PhotoBand";
 import { Programs } from "@/components/sections/Programs";
@@ -20,7 +24,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-/** The hero and statement are pinned; everything after them is plain blocks with one shared entrance. */
+/**
+ * Two pinned scenes: the hero's "brighter" scene and the afternoon clock. Everything else is plain
+ * blocks with one shared entrance.
+ */
 export default function HomePage() {
   return (
     <main>
@@ -30,12 +37,18 @@ export default function HomePage() {
       />
       <Preloader />
       <Hero />
-      <Statement />
+      <BrighterGrid />
+      {/* The navy of the opening gives way to paper as a circle rising from the bottom. */}
+      <CircleWipe under="bg-navy" over="bg-paper">
+        <Statement />
+      </CircleWipe>
       <div className="flex flex-col gap-[6vh] pb-edge">
         <FullPhoto />
         <Afternoon />
         <Numbers />
         <Programs />
+        <Motto />
+        <Marquee />
         <Classes />
         <PhotoBand />
         <Visit />

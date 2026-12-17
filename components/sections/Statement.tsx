@@ -8,17 +8,18 @@ export function Statement() {
   const root = useRef<HTMLElement>(null);
 
   useScene(root, {
-    // Words go from 26% ink to full ink, one by one.
-    pinned: () => {
+    // Words go from 26% ink to full ink, one by one, as the statement scrolls up the screen. Not
+    // pinned: the afternoon clock is the page's one pinned section after the hero.
+    wide: () => {
       gsap.fromTo(
         "[data-word]",
-        { color: "rgba(43,27,46,.26)" },
+        { color: "color-mix(in srgb, var(--ink) 26%, transparent)" },
         {
-          color: "#2B1B2E",
+          color: "var(--ink)",
           duration: 0.36,
           stagger: 0.1,
           ease: "sine.inOut",
-          scrollTrigger: { trigger: root.current, start: "top top", end: "+=140%", pin: true, scrub: 0.5 },
+          scrollTrigger: { trigger: root.current, start: "top 70%", end: "bottom 65%", scrub: 0.5 },
         },
       );
     },

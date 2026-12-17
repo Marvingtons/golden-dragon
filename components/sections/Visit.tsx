@@ -15,9 +15,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 export function Visit() {
   return (
-    <Block tone="coral" id="visit">
-      <h2 className="text-[clamp(44px,7.2vw,130px)]">
-        <Lines lines={visit.title} />
+    <Block tone="deep" id="visit">
+      <h2 data-lines className="text-[clamp(44px,7.2vw,130px)]">
+        <Lines lines={visit.title} mask />
       </h2>
       <div className="mt-[5vh] flex flex-wrap gap-4">
         <ButtonLink link={visit.tour} />
@@ -35,10 +35,6 @@ export function Visit() {
         <Fact label={visit.open.label}>
           <Lines lines={visit.open.lines} />
         </Fact>
-      </div>
-      <div className="mt-[8vh] flex flex-wrap justify-between gap-x-8 gap-y-2 text-[14px]">
-        <span>{visit.footer.name}</span>
-        <span>{visit.footer.note}</span>
       </div>
     </Block>
   );

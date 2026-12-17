@@ -2,30 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The brand palette. Every color on the site comes from here (photos aside); Tailwind reads these
+   through tailwind.config.ts. Gold is for accents only: rings, underlines, small labels on navy.
+   Orange is for primary buttons only. */
+:root {
+  --navy: #14203b;      /* primary dark background, headings on light */
+  --navy-deep: #0e1730; /* footer, deepest sections */
+  --navy-soft: #1c2c50; /* cards and panels on navy */
+  --paper: #f5f7fb;     /* light section background */
+  --mist: #e6ecf7;      /* cards and blocks on light */
+  --ink: #14203b;       /* body text on light */
+  --gold-hi: #fed847;
+  --gold: #fdbd33;
+  --gold-lo: #e08d16;
+  --orange: #e8641e;    /* primary buttons */
+  --green: #2fb46e;     /* the nav's open-now dot, nothing else */
+  --white: #ffffff;
+}
+
 @layer base {
   html { @apply bg-paper; color-scheme: light; }
   body { @apply bg-paper font-body text-[16px] leading-[1.5] text-ink; overflow-x: hidden; }
   h1, h2, h3 { @apply font-display font-medium leading-[.95] tracking-[-.035em]; text-wrap: balance; }
-  a:focus-visible, button:focus-visible { outline: 3px solid theme("colors.ink"); outline-offset: 4px; }
+  :focus-visible { outline: 3px solid var(--navy); outline-offset: 4px; }
+  /* On navy surfaces (marked data-dark) the focus ring turns white. */
+  [data-dark] :focus-visible, [data-dark]:focus-visible { outline-color: var(--white); }
 }
 
 @layer components {
   .lab { @apply text-[12px] font-semibold uppercase tracking-[.14em]; }
-
-  /* Hero mask. GSAP tweens the custom property, never the clip-path string. */
-  .film { --s: 0; clip-path: inset(calc(var(--s) * 31%) calc(var(--s) * 37%) round calc(var(--s) * 36px)); }
-  .film-veil { opacity: calc(var(--s) * .62); }
-
-  /* --w is the frame's step width; --open takes it from a 4:3 frame to the hero photo's exact box. */
-  .preloader-frame {
-    --w: 26vw; --open: 0; --step: min(var(--w), 115vh);
-    position: absolute; left: 50%; transform: translate(-50%, -50%); overflow: hidden;
-    top: calc(50% * (1 - var(--open)) + 50vh * var(--open));
-    width: calc(var(--step) * (1 - var(--open)) + 100% * var(--open));
-    height: calc(var(--step) * .75 * (1 - var(--open)) + 100vh * var(--open));
-    border-radius: calc(6px * (1 - var(--open)));
-  }
-  .preloader-shade { opacity: var(--open); }
 
   /* Paper grain over the gradient placeholder. */
   .grain::before {
@@ -33,15 +38,43 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
+  /* A CircleReveal layer waiting for its turn. */
+  [data-shut] { clip-path: circle(0% at 50% 50%); }
+
+  /* A program photo with no clip drifts in slowly instead. */
+  .slow-zoom { animation: slow-zoom 14s ease-in-out infinite alternate; }
+  @keyframes slow-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+
   /* Between first paint and hydration: hold the intro's starting frame so nothing flashes. */
   html.pre [data-intro] { opacity: 0; }
-  html.pre [data-big] { visibility: hidden; }
 }
 
-/* Preloader: hidden unless the boot script marks this load (lib/motion-boot.ts). Kept out of the
-   layers above, where Tailwind drops rules for class names it cannot find in the markup. */
-.preloader { display: none; }
+/* Preloader ("Three arcs"): hidden unless the boot script marks this load (lib/motion-boot.ts).
+   Laid out in CSS so the server-rendered panel is right from the first paint. --mw is the mark's
+   width, --r the ring's radius. Kept out of the layers above, where Tailwind drops rules for class
+   names it cannot find in the markup. */
+.preloader { display: none; --mw: min(300px, 56vw); --r: calc(var(--mw) * .76); }
 html.preload .preloader { display: block; }
+/* The navy panel is the iris's shadow; fading the iris itself opens a round window on the page. */
+.preloader-iris, .preloader-ring {
+  position: absolute; left: 50%; top: 44%;
+  width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+}
+.preloader-iris { border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 220vmax var(--navy); will-change: transform; }
+.preloader-ring { overflow: visible; filter: drop-shadow(0 0 10px rgba(253, 189, 51, .45)); will-change: transform; }
+.preloader-ring path {
+  fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+}
+/* The full logo, placed so the mark (29.9% across, 50.3% down) sits 10.5% of its width above
+   the ring's centre. */
+.preloader-logo { position: absolute; left: 50%; top: calc(44% - var(--mw) * .105); width: calc(var(--mw) / .465); transform: translate(-29.9%, -50.3%); }
+.preloader-logo path { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.preloader-name { position: absolute; left: 50%; top: calc(44% + var(--mw) * .125); width: calc(var(--mw) * 240 / 238); transform: translateX(-50%); }
+.preloader-name g { opacity: 0; }
+.preloader-word { position: absolute; left: 0; right: 0; top: calc(44% + var(--r) + 34px); text-align: center; opacity: 0; }
+/* The nav logo stays hidden while the preloader's logo flies to it. */
+html.preload [data-nav-logo] { visibility: hidden; }
 /* The reserved gutter keeps the page from changing width when the scrollbar comes back. */
 html.preload { overflow: hidden; scrollbar-gutter: stable; }
 /* Otherwise <body> turns into a second scroll container and reserves a gutter of its own. */

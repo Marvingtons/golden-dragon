@@ -21,5 +21,11 @@ export const localBusiness = {
     opens,
     closes,
   })),
-  ...(siteUrl ? { url: siteUrl, image: new URL("/img/hero.jpg", siteUrl).href } : {}),
+  ...(siteUrl
+    ? {
+        url: siteUrl,
+        image: new URL("/img/hero.jpg", siteUrl).href,
+        logo: new URL("/brand/icon-512.png", siteUrl).href,
+      }
+    : {}),
 };

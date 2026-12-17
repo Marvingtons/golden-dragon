@@ -6,8 +6,8 @@ import { Block } from "@/components/Block";
 import { classes } from "@/content/site";
 import { gsap, ScrollTrigger, useScene } from "@/lib/motion";
 
-/** Preview color for classes without a photo, by position in the list. */
-const tones = ["bg-sun", "bg-tangerine", "bg-rose", "bg-sky"];
+/** Preview surface for classes without a photo, by position in the list. */
+const tones = ["bg-navy text-white", "bg-navy-soft text-white"];
 
 /** Space between the pointer and the preview. */
 const GAP = 28;
@@ -23,7 +23,7 @@ export function Classes() {
 
   useScene(list, {
     // The preview follows the pointer.
-    pinned: () => {
+    wide: () => {
       const ul = list.current;
       const frame = peek.current;
       if (!ul || !frame) return;
@@ -58,7 +58,7 @@ export function Classes() {
 
   return (
     <>
-      <Block tone="lilac" id="classes" ariaLabel={classes.ariaLabel}>
+      <Block tone="mist" id="classes" ariaLabel={classes.ariaLabel}>
         <ul ref={list} className="columns-1 gap-x-[6vw] tablet:columns-2">
           {classes.items.map((item, i) => (
             <li
