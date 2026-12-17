@@ -440,6 +440,15 @@ export const notFound = {
   home: { label: "Back to the homepage", href: "/" },
 } as const;
 
+/** The stage film band on the landing page, between the class index and the teachers. */
+export const stageBand = {
+  kicker: "On stage",
+  title: "From the classroom to the",
+  /** The word the brush stroke paints under. Must end the headline. */
+  highlight: "stage.",
+  link: { label: "See martial arts", href: "/martial-arts" },
+} as const;
+
 /** "Book a tour" text links after the clock and after the class index. */
 export const nextStep = { label: "Book a tour", href: TOUR } as const;
 

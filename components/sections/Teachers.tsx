@@ -2,9 +2,7 @@
 
 import { useRef } from "react";
 import { hideStrokes, HanziWrite, writeStrokes } from "@/components/brand/Hanzi";
-import { HeroUnderline } from "@/components/gold/HeroUnderline";
-import { Kicker } from "@/components/Kicker";
-import { Founder } from "@/components/team/Founder";
+import { FounderStage } from "@/components/team/FounderStage";
 import { values } from "@/content/site";
 import { teachersSection as t } from "@/content/team";
 import { BRUSH, gsap, MOTION, ScrollTrigger, useGSAP } from "@/lib/motion";
@@ -57,8 +55,9 @@ export function ThreeWords() {
 }
 
 /**
- * The teachers (landing page): the headline with a gold brush stroke sweeping in under "done it.",
- * the founder, the three words, and one link to the whole team. Paper, with a rounded top edge.
+ * The teachers (landing page): the founder stage beside the headline (a gold brush stroke sweeps in
+ * under "done it."), her lede, path and numbers; then the three words, and one link to the whole
+ * team. Paper, with a rounded top edge.
  */
 export function Teachers() {
   const root = useRef<HTMLElement>(null);
@@ -82,29 +81,21 @@ export function Teachers() {
   );
 
   return (
-    <section ref={root} id={t.id} aria-labelledby="teachers-title" className="relative rounded-t-[36px] bg-paper px-gutter py-[clamp(70px,12vh,140px)]">
-      <div data-reveal>
-        <Kicker parts={t.kicker} className="text-ink/70" />
-      </div>
-      <h2 id="teachers-title" data-reveal className="relative mt-[18px] max-w-[14em] text-[clamp(40px,6.2vw,96px)]">
-        {t.title}{" "}
-        <span data-underline-word className="inline-block">
-          {t.highlight}
-        </span>
-        <HeroUnderline stroke={1} />
-      </h2>
+    <section
+      ref={root}
+      id={t.id}
+      aria-labelledby="teachers-title"
+      className="relative overflow-hidden rounded-t-[36px] bg-paper px-gutter pb-[clamp(70px,12vh,140px)] pt-[clamp(110px,16vh,190px)]"
+    >
+      <FounderStage />
 
-      <div className="mt-[clamp(44px,8vh,90px)]">
-        <Founder />
-      </div>
-
-      <div className="mt-[clamp(70px,12vh,130px)]">
+      <div className="relative mt-[clamp(40px,6vh,70px)]">
         <ThreeWords />
       </div>
 
       <a
         href={t.more.href}
-        className="group mt-[clamp(48px,8vh,80px)] inline-flex items-center gap-2 text-[19px] font-semibold text-navy no-underline"
+        className="group relative mt-[clamp(48px,8vh,80px)] inline-flex items-center gap-2 text-[19px] font-semibold text-navy no-underline"
       >
         <span className="[background:linear-gradient(var(--gold),var(--gold))_0_100%/0_2px_no-repeat] transition-[background-size] duration-300 ease-settle group-hover:[background-size:100%_2px]">
           {t.more.label}

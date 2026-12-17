@@ -217,3 +217,16 @@ export const team: readonly Teacher[] = [
     // TODO confirm with owner: role conflict (team page: Martial arts teacher; details page: Chinese Teacher, and the bio is all Chinese teaching).
   },
 ];
+
+/** The landing page's founder stage (components/team/FounderStage.tsx). */
+export const founderStage = {
+  /** The landing page's lede, from the founder demo. /team keeps `founder.lede`. */
+  lede: "Before she opened a school, Ms. Huang competed as a professional wushu athlete in China and taught the sport at Ningbo University. Everything here is built on what that training taught her.",
+  stats: [
+    { value: 2005, from: 1980, suffix: "", label: "Teaching in the U.S. since" },
+    // TODO confirm with owner: the number of teachers. It is this file: the wall plus the founder.
+    { value: team.length + 1, from: 0, suffix: "", label: "Teachers, each a specialist" },
+    // TODO confirm with owner: from Mr. Willis's bio (25+ years coaching and teaching Chinese martial arts).
+    { value: 25, from: 0, suffix: "+", label: "Years of wushu coaching on staff" },
+  ],
+} as const;

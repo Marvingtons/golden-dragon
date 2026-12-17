@@ -9,6 +9,7 @@ import { Closing } from "@/components/sections/Closing";
 import { Hero } from "@/components/sections/Hero";
 import { MeasureScenes } from "@/components/sections/MeasureScenes";
 import { Reviews } from "@/components/sections/Reviews";
+import { StageBand } from "@/components/sections/StageBand";
 import { Statement } from "@/components/sections/Statement";
 import { Teachers } from "@/components/sections/Teachers";
 import { homeMeta } from "@/content/site";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 
 /**
  * The landing page, in order: the hero (class film), the statement leading into the afternoon
- * clock (the page's one pinned scene), the class marquee and index, the teachers, what families
+ * clock (the page's one pinned scene), the class marquee and index, the stage film band, the teachers, what families
  * say (only once real reviews exist), and the closing block. The footer is the layout's.
  */
 export default function HomePage() {
@@ -44,6 +45,7 @@ export default function HomePage() {
           <NextStep className="mt-[5vh]" />
         </div>
         <Classes />
+        <StageBand />
         <Teachers />
         <Reviews />
         <Closing />
