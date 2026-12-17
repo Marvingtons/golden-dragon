@@ -6,7 +6,7 @@ import { HeroUnderline } from "@/components/gold/HeroUnderline";
 import { Kicker } from "@/components/Kicker";
 import { shows, Text } from "@/components/Pending";
 import { visit } from "@/content/site";
-import { dayHours, localNow, shortClock, SHORT_DAYS, visitStatus, WEEK_ORDER, type OpenStatus } from "@/lib/hours";
+import { dayHours, localNow, shortClock, SHORT_DAYS, WEEK_ORDER } from "@/lib/hours";
 import { BRUSH, gsap, MOTION, ScrollTrigger, useGSAP } from "@/lib/motion";
 
 const toMinutes = (t: string) => {
@@ -17,11 +17,11 @@ const FROM = toMinutes(visit.scale.from);
 const SPAN = toMinutes(visit.scale.to) - FROM;
 const pct = (min: number) => `${Math.min(100, Math.max(0, ((min - FROM) / SPAN) * 100))}%`;
 
-/** The live pill and the week chart's today row and marker: client only, refreshed every minute. */
+/** The week chart's today row and marker: client only, refreshed every minute. */
 function useNowState() {
-  const [now, setNow] = useState<{ status: OpenStatus; day: number; minutes: number } | null>(null);
+  const [now, setNow] = useState<{ day: number; minutes: number } | null>(null);
   useEffect(() => {
-    const tick = () => setNow({ status: visitStatus(), ...localNow() });
+    const tick = () => setNow(localNow());
     tick();
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
@@ -94,20 +94,10 @@ export function Closing() {
             <p data-reveal className="mb-[26px] mt-[22px] max-w-[26em] text-[clamp(17px,1.5vw,21px)] leading-[1.5] text-white/85">
               {visit.body}
             </p>
-            <div data-reveal className="mb-[22px] flex flex-wrap gap-3">
+            <div data-reveal className="flex flex-wrap gap-3">
               <ButtonLink link={visit.tour} />
               <ButtonLink link={visit.register} tone="ghost" />
             </div>
-            <p
-              data-reveal
-              aria-live="polite"
-              className={`inline-flex min-h-[40px] items-center gap-[10px] rounded-full border border-white/15 bg-white/[.08] py-[9px] pl-3 pr-4 text-[14px] ${now ? "" : "invisible"}`}
-            >
-              <span className={`relative block size-[9px] rounded-full ${now?.status.open ? "bg-green" : "bg-white/50"}`}>
-                {now?.status.open && <span className="absolute -inset-[5px] animate-ping rounded-full border-2 border-green opacity-50 motion-reduce:hidden" />}
-              </span>
-              <span>{now?.status.text}</span>
-            </p>
           </div>
 
           <div data-reveal>

@@ -100,15 +100,5 @@ export function openStatus(now: Date = currentTime()): OpenStatus {
   return { open: false, text: s.opens.replace("{day}", name).replace("{time}", clock(st.next.opens)) };
 }
 
-/** The closing block's pill: "Open now. Pick up by 6:00 PM", "Closed now. Opens Mon at 9:00 AM". */
-export function visitStatus(now: Date = currentTime()): OpenStatus {
-  const st = state(now);
-  if (st.open) return { open: true, text: `Open now. Pick up by ${clock(st.today.closes)}` };
-  if (!st.next) return { open: false, text: "" };
-  if (st.next.ahead === 0) return { open: false, text: `Opens today at ${clock(st.next.opens)}` };
-  const name = st.next.ahead === 1 ? "tomorrow" : SHORT_DAYS[st.next.day];
-  return { open: false, text: `Closed now. Opens ${name} at ${clock(st.next.opens)}` };
-}
-
 /** The hours lines for the footer and the visit block: "Mon to Fri 9:00 AM to 6:00 PM". */
 export const hoursLines = business.hours.map((h) => h.label);
