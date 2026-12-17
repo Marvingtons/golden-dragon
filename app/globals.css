@@ -41,13 +41,6 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  /* A CircleReveal layer waiting for its turn. */
-  [data-shut] { clip-path: circle(0% at 50% 50%); }
-
-  /* A program photo with no clip drifts in slowly instead. */
-  .slow-zoom { animation: slow-zoom 14s ease-in-out infinite alternate; }
-  @keyframes slow-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
-
   /* Between first paint and hydration: hold the intro's starting frame so nothing flashes. */
   html.pre [data-intro] { opacity: 0; }
 }

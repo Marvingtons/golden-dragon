@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { FILMS, type Film, type FilmName } from "@/lib/media";
 import { ScrollTrigger } from "@/lib/motion";
+import { onPreloaderDone } from "@/lib/preloader";
 
 type LoopVideoProps = {
   film: FilmName;
@@ -12,6 +13,11 @@ type LoopVideoProps = {
   className?: string;
   /** Navy gradients over the film and under the text (globals.css). */
   scrim?: "hero" | "band" | "none";
+  /**
+   * The home hero: buffer under the preloader but hold the first frame, then play from 0:00 when
+   * the preloader's wipe begins (lib/preloader.ts). No autoplay, and the watchdog stays quiet until then.
+   */
+  waitForPreloader?: boolean;
 };
 
 /** Portrait phones get the vertical film. Must match the poster swap in globals.css (.loop-film). */
@@ -59,7 +65,7 @@ function sources(f: Film): string[] {
  * paused; a watchdog restarts it whenever something else pauses it. With reduced motion only the
  * poster shows. If playback is refused or fails, the poster stays: no button, no broken icon.
  */
-export function LoopVideo({ film, priority = false, className = "", scrim = "none" }: LoopVideoProps) {
+export function LoopVideo({ film, priority = false, className = "", scrim = "none", waitForPreloader = false }: LoopVideoProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const f = FILMS[film];
@@ -90,6 +96,8 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
     let away = 0;
     let waiting = 0;
     let settle = 0;
+    /** False until the preloader's signal, for a film that waits for it. */
+    let started = !waitForPreloader;
 
     const hasSrc = () => Boolean(video.getAttribute("src"));
 
@@ -100,7 +108,7 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
     };
 
     const ensurePlaying = () => {
-      if (!live || !hasSrc() || reduce.matches || held || !inView || document.hidden) return;
+      if (!live || !started || !hasSrc() || reduce.matches || held || !inView || document.hidden) return;
       if (video.paused && !video.ended) void video.play().catch(() => undefined);
     };
 
@@ -142,7 +150,7 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
     };
     // `autoPlay` can start a film the moment it is ready, even off screen or covered.
     const onPlay = () => {
-      if (!inView || held || reduce.matches) pause();
+      if (!started || !inView || held || reduce.matches) pause();
     };
     const onWaiting = () => {
       window.clearTimeout(waiting);
@@ -248,8 +256,18 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
       near.observe(box);
     }
 
+    // The film waits on its first frame, then starts from the top.
+    const offStart = waitForPreloader
+      ? onPreloaderDone(() => {
+          started = true;
+          if (hasSrc()) video.currentTime = 0;
+          ensurePlaying();
+        })
+      : () => undefined;
+
     return () => {
       live = false;
+      offStart();
       window.clearTimeout(away);
       window.clearTimeout(waiting);
       window.clearTimeout(settle);
@@ -273,7 +291,7 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
       portrait.removeEventListener("change", onOrientation);
       reduce.removeEventListener("change", onMotionChange);
     };
-  }, [f, priority]);
+  }, [f, priority, waitForPreloader]);
 
   const vars = {
     "--poster": `url("${f.poster}")`,
@@ -292,7 +310,7 @@ export function LoopVideo({ film, priority = false, className = "", scrim = "non
       )}
       <video
         ref={ref}
-        autoPlay
+        autoPlay={!waitForPreloader}
         muted
         loop
         playsInline

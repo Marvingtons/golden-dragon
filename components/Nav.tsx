@@ -11,7 +11,6 @@ import { useLenisRef } from "@/components/SmoothScroll";
 import { nav, programs, type Program } from "@/content/site";
 import { openStatus, type OpenStatus } from "@/lib/hours";
 import { FINE, gsap, IRIS, motionOK, ScrollTrigger, useGSAP } from "@/lib/motion";
-import { heroPhase, onHeroPhase } from "@/lib/nav-gate";
 
 /** The bar's height, and the pill inside it: PILL_TOP from the top, PILL_H tall. */
 const BAR = 84;
@@ -271,11 +270,8 @@ export function Nav() {
   // section is on screen. Runs with reduced motion too: it follows the reader's scrolling.
   useGSAP(
     () => {
-      // On the home page with the hero scene running, the bar condenses going down once the photo
-      // has reached its tile, and opens going up once it is back at rest: never while it moves.
-      // Otherwise it goes by position, with a little hysteresis so it cannot flicker.
+      // The bar condenses by position, with a little hysteresis so it cannot flicker.
       const byPosition = (self: ScrollTrigger) => {
-        if (home && heroPhase() !== null) return;
         const y = self.scroll();
         setScrolled((was) => (self.direction < 0 ? y > CONDENSE - HYSTERESIS && was : y > CONDENSE || (was && y > CONDENSE - HYSTERESIS)));
       };
@@ -284,11 +280,6 @@ export function Nav() {
         byPosition(self);
       };
       ScrollTrigger.create({ start: 0, end: "max", onUpdate: sync, onRefresh: sync });
-      const off = onHeroPhase((p) => {
-        if (!home || p === null) return;
-        if (p === "tile") setScrolled(true);
-        else if (p === "rest") setScrolled(false);
-      });
       setActive(null);
       if (home) {
         const seen = new Set<string>();
@@ -306,7 +297,6 @@ export function Nav() {
           });
         });
       }
-      return off;
     },
     { dependencies: [pathname, home], revertOnUpdate: true },
   );

@@ -8,7 +8,8 @@ export const redirects = [
   { source: "/2-enrichment-list", destination: "/enrichment" },
   { source: "/6-martial-arts", destination: "/martial-arts" },
   { source: "/2627-dates-instructors", destination: "/enrichment" },
-  { source: "/12-team", destination: "/about" },
+  { source: "/12-team", destination: "/team" },
+  { source: "/13-team-details", destination: "/team" },
   { source: "/10-careers", destination: "/contact" },
   { source: "/contact-us", destination: "/contact" },
 ];

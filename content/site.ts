@@ -20,6 +20,8 @@ export type PhotoSlot = {
 };
 
 const REGISTER = "https://app.jackrabbitclass.com/regv2.asp?id=558176";
+/** Every "Book a tour" goes here. */
+const TOUR = "/try-a-class";
 
 export const business = {
   name: "Golden Dragon Afterschool",
@@ -32,6 +34,8 @@ export const business = {
   country: "US",
   phone: "(858) 568-6542",
   phoneHref: "tel:+18585686542",
+  email: "wushu.taiji@gmail.com",
+  mapsUrl: "https://maps.google.com/?q=4040+Sorrento+Valley+Blvd+Suite+C+San+Diego+CA+92121",
   registerUrl: REGISTER,
   hours: [
     {
@@ -83,6 +87,16 @@ export const pages = {
     description:
       "Golden Dragon Afterschool (HWGD Academy) is an after-school, enrichment, camp and martial arts program in San Diego.",
   },
+  tryAClass: {
+    title: "Try a class",
+    description:
+      "Book a tour of Golden Dragon Afterschool in Sorrento Valley, San Diego, and set up a trial afternoon for your child.",
+  },
+  team: {
+    title: "Our teachers",
+    description:
+      "Meet the teachers at Golden Dragon Afterschool (HWGD Academy) in Sorrento Valley, San Diego.",
+  },
   contact: {
     title: "Contact",
     description:
@@ -99,13 +113,13 @@ export const nav = {
   // confirm translations with client
   links: [
     { label: "After School", zh: "课后班", href: "/#afternoon", preview: 0 },
-    { label: "Camps", zh: "夏令营", href: "/#programs", preview: 1 },
-    { label: "Martial Arts", zh: "武术", href: "/#programs", preview: 2 },
+    { label: "Camps", zh: "夏令营", href: "/camps", preview: 1 },
+    { label: "Martial Arts", zh: "武术", href: "/martial-arts", preview: 2 },
     { label: "Enrichment", zh: "兴趣班", href: "/#classes", preview: 3 },
     { label: "Visit", zh: "参观", href: "/#visit" },
   ],
   cta: { label: "Register", href: REGISTER },
-  tour: { label: "Book a tour", href: "/#visit" },
+  tour: { label: "Book a tour", href: TOUR },
   menu: { open: "Menu", close: "Close" },
   /** The open-now chip, worked out from business.hours in the school's time zone. */
   status: {
@@ -132,20 +146,7 @@ export const hero = {
   highlight: "happy.",
   body: "School pickup, homework help, enrichment and martial arts in Sorrento Valley, until 6:00 PM.",
   /** The primary button under the headline. */
-  tour: { label: "Book a tour", href: "#visit" },
-  reveal: ["After school,", "brighter."],
-  /** The word the gold arc draws under at the end of the scene. Must appear in `reveal`. */
-  revealHighlight: "brighter.",
-  /**
-   * The four clip tiles that fly in around the reveal headline. `slot` is the tile's place on
-   * desktop; the hero film itself becomes the upper-right tile.
-   */
-  tiles: [
-    { label: "Homework", clip: "/clips/clip-homework", slot: "upper-left" },
-    { label: "Science", clip: "/clips/clip-science", slot: "lower-left" },
-    { label: "Art", clip: "/clips/clip-art", slot: "lower-right" },
-    { label: "Movement", clip: "/clips/clip-movement", slot: "circle" },
-  ],
+  tour: { label: "Book a tour", href: TOUR },
 } as const;
 
 /** The motto shown one word per arc in the preloader, and as the motto section's panels. The Chinese words are outlined SVGs. */
@@ -157,60 +158,19 @@ export const motto = [
 
 export type ValuePanel = {
   readonly word: (typeof motto)[number]["word"];
-  /** The Chinese word, for screen readers. The visible one is an outline from components/brand/paths.ts. */
+  /** The two characters, written stroke by stroke (content/hanzi.json). */
   readonly chinese: string;
   readonly english: string;
   readonly line: string;
-  readonly photo: PhotoSlot;
 };
 
-/** The motto section after the programs: one panel per value. */
+/** The three words, under the founder in the teachers section. */
 export const values = {
-  ariaLabel: "Our motto",
   // draft copy, confirm with client
   panels: [
-    {
-      word: "confidence",
-      chinese: "自信",
-      english: "Confidence",
-      line: "Kids try something new here and find out they can do it.",
-      photo: {
-        src: "/img/pair-art.jpg",
-        alt: "Two children holding up the paintings they made",
-        label: "Photo",
-        tone: "dusk",
-        position: "center 30%",
-        sizes: "(min-width: 768px) 30vw, 70vw",
-      },
-    },
-    {
-      word: "discipline",
-      chinese: "自律",
-      english: "Discipline",
-      line: "Homework first, practice every week, and small habits that stick.",
-      photo: {
-        src: "/img/peek-martial.jpg",
-        alt: "A student in a wushu uniform holding a low stance",
-        label: "Photo",
-        tone: "dusk",
-        position: "center 35%",
-        sizes: "(min-width: 768px) 30vw, 70vw",
-      },
-    },
-    {
-      word: "strength",
-      chinese: "自强",
-      english: "Strength",
-      line: "Strong bodies, steady minds, and friends to grow up with.",
-      photo: {
-        src: "/img/peek-fitness.jpg",
-        alt: "Two children in team uniforms stretching side by side",
-        label: "Photo",
-        tone: "dusk",
-        position: "center 25%",
-        sizes: "(min-width: 768px) 30vw, 70vw",
-      },
-    },
+    { word: "confidence", chinese: "自信", english: "Confidence", line: "Kids try something new here and find out they can do it." },
+    { word: "discipline", chinese: "自律", english: "Discipline", line: "Homework first, practice every week, and small habits that stick." },
+    { word: "strength", chinese: "自强", english: "Strength", line: "Strong bodies, steady minds, and friends to grow up with." },
   ] as readonly ValuePanel[],
 } as const;
 
@@ -241,22 +201,6 @@ export const statement = {
   ],
 } as const;
 
-export const fullPhoto = {
-  ariaLabel: "Photograph",
-  kicker: "Sorrento Valley",
-  title: ["Where the afternoon", "happens."],
-  photo: {
-    src: "/img/full.jpg",
-    alt: "Children in red costumes performing on stage",
-    label: "Full-screen photo",
-    shot: "Wide shot of the main room in full swing, late afternoon light",
-    tone: "dusk",
-    // Anchored low and a little left, so the faces stay above the headline at the bottom left.
-    position: "40% 100%",
-    sizes: "100vw",
-  } as PhotoSlot,
-} as const;
-
 export type AfternoonPart = {
   readonly title: string;
   readonly body: string;
@@ -275,7 +219,7 @@ export const afternoon = {
   finale: {
     title: "That is a day at HWGD.",
     body: "Five stops, every school day, with the same people looking after your child.",
-    tour: { label: "Book a tour", href: "#visit" },
+    tour: { label: "Book a tour", href: TOUR },
   },
   /** The clock runs from the first stop's time to the last. */
   // sample times, confirm with client
@@ -356,15 +300,6 @@ export const afternoon = {
   ] as readonly AfternoonPart[],
 } as const;
 
-export const numbers = {
-  ariaLabel: "In numbers",
-  items: [
-    { label: "Students enrolled", value: "200+" },
-    { label: "Enrichment classes", value: "12" },
-    { label: "Pickup, Monday to Friday", value: "6:00 pm" },
-  ] as readonly { readonly label: string; readonly value: string }[],
-} as const;
-
 export type Program = {
   readonly title: string;
   readonly body: string;
@@ -381,6 +316,7 @@ export type Program = {
 };
 
 export const programs = {
+  /** The nav's hover previews. */
   ariaLabel: "Programs",
   /** Seconds each program stays on the stage before the next, until the visitor picks one. */
   advance: 6,
@@ -389,7 +325,7 @@ export const programs = {
       title: "After School",
       body: "Daily bus pickup, homework help and enrichment for elementary and middle school students.",
       note: "Sample: rates to come from the school",
-      link: { label: "Explore after school", href: "#visit" },
+      link: { label: "Explore after school", href: "/after-school" },
       clip: "/clips/clip-homework",
       facts: [
         { label: "Students", value: "Elementary and middle school" },
@@ -407,7 +343,7 @@ export const programs = {
       title: "Summer Camps",
       body: "Full-day and half-day weeks that mix academics, arts, STEM and sport, with multi-week discounts.",
       note: "Sample: 2027 dates to come",
-      link: { label: "Explore camps", href: "#visit" },
+      link: { label: "Explore camps", href: "/camps" },
       clip: "/clips/clip-play",
       photo: {
         src: "/img/col-camps.jpg",
@@ -421,7 +357,7 @@ export const programs = {
       title: "Martial Arts",
       body: "Structured, age-appropriate training for kindergarten to grade 8, with a path to tournaments.",
       note: "Sample: schedule to come",
-      link: { label: "Explore martial arts", href: "#visit" },
+      link: { label: "Explore martial arts", href: "/martial-arts" },
       clip: "/clips/clip-movement",
       facts: [{ label: "Grades", value: "Kindergarten to grade 8" }],
       photo: {
@@ -437,7 +373,7 @@ export const programs = {
       title: "Twelve classes",
       body: "Languages, STEM, arts and performance. Children pick classes by interest, age and schedule.",
       note: "Sample: class times to come",
-      link: { label: "See every class", href: "#classes" },
+      link: { label: "See every class", href: "/#classes" },
       clip: "/clips/clip-science",
       facts: [
         { label: "Classes", value: "12" },
@@ -498,37 +434,129 @@ export const classes = {
   ] as readonly ClassItem[],
 } as const;
 
-export const photoBand = {
-  ariaLabel: "Photograph",
-  title: ["Every day", "until six."],
-  photo: {
-    src: "/img/band.jpg",
-    alt: "The art room with student paintings on display",
-    label: "Full-width photo",
-    shot: "Parents arriving at pickup, warm evening light through the door",
-    tone: "gold",
-    sizes: "(max-aspect-ratio: 6/5) 120vh, 97vw",
-  } as PhotoSlot,
-} as const;
-
 export const notFound = {
   title: "Page not found",
   line: "This page flew off. The rest of the afternoon is still here.",
   home: { label: "Back to the homepage", href: "/" },
 } as const;
 
+/** "Book a tour" text links after the clock and after the class index. */
+export const nextStep = { label: "Book a tour", href: TOUR } as const;
+
+/**
+ * A line or a tile the owner still has to supply. In development it shows as an amber
+ * placeholder; in production anything still unanswered is left out.
+ */
+export type Pending = { readonly todo: string };
+export type MaybeText = string | Pending;
+export const isPending = (t: MaybeText): t is Pending => typeof t !== "string";
+
+/** The closing block: "Come see an afternoon." with the week chart and four tiles. */
 export const visit = {
+  id: "visit",
+  kicker: ["Visit", "The best way to decide"],
   title: ["Come see", "an afternoon."],
-  tour: { label: "Book a tour", href: "#visit" },
+  /** The word the brush stroke paints under. Must end `title`. */
+  highlight: "afternoon.",
+  body: "We collect your child from school, get homework done, and fill the rest of the afternoon with something worth staying for. Open every day until six.",
+  tour: { label: "Book a tour", href: TOUR },
   register: { label: "Register online", href: REGISTER },
-  where: {
-    label: "Where",
-    lines: [business.street, `${business.city}, ${business.region} ${business.postalCode}`],
-  },
-  call: { label: "Call" },
-  open: { label: "Open", lines: business.hours.map((h) => h.label) },
-  footer: {
-    name: business.name,
-    note: "Concept demo. Rates and class times are placeholders.",
-  },
+  /** The week chart's scale, 9 AM to 6 PM. */
+  scale: { from: "09:00", to: "18:00", ticks: ["9 AM", "NOON", "3 PM", "6 PM"] },
+  closed: "Closed",
+  tiles: [
+    // TODO confirm with owner: the partner schools for pickup.
+    { title: "School pickup", body: { todo: "We pick up from (list of partner schools)." }, link: { label: "Check your school", href: "/after-school" } },
+    // TODO confirm with owner: the age or grade range.
+    { title: "Ages", body: { todo: "Age or grade range" }, link: { label: "See classes by age", href: "/#classes" } },
+    { title: "School breaks", body: "Full-day camps when school is out.", link: { label: "See camps", href: "/camps" } },
+    // TODO confirm with owner: a starting price, or "ask for rates".
+    { title: "Tuition", body: { todo: "Starting price, or ask for rates" }, link: { label: "Request tuition", href: TOUR } },
+  ] as readonly { readonly title: string; readonly body: MaybeText; readonly link: Link }[],
+} as const;
+
+/**
+ * What families say. Every review, name, rating and count must be real, taken from the Google
+ * Business profile and approved by the owner. Never write one. Off until then: with `enabled`
+ * false, or fewer than three reviews, or no rating, the section does not render at all.
+ */
+export const reviews = {
+  enabled: false,
+  kicker: ["Parents", "In their words"],
+  title: "What families",
+  highlight: "say.",
+  /** The Google rating, e.g. 4.9, and the number of Google reviews. */
+  rating: null as number | null,
+  count: null as number | null,
+  countLabel: "Google reviews",
+  items: [] as readonly { readonly quote: string; readonly name: string; readonly detail: string }[],
+} as const;
+
+/** The questions block on the try-a-class page. */
+export const questions = {
+  id: "questions",
+  kicker: ["Questions", "Before you visit"],
+  title: "Good to",
+  highlight: "know.",
+  body: "If yours is not here, call us. A person answers.",
+  items: [
+    {
+      q: "What time can I pick up?",
+      a: "Any time before 6:00 PM, Monday to Saturday. We open at 9:00 AM on weekdays and 10:00 AM on Saturdays.",
+    },
+    // TODO confirm with owner
+    { q: "Do you pick up from my child\u2019s school?", a: { todo: "List the schools and how pickup works." } },
+    // TODO confirm with owner
+    { q: "Is homework really finished before I arrive?", a: { todo: "How homework hour works and what happens if it is not finished." } },
+    // TODO confirm with owner
+    { q: "Does my child need wushu experience?", a: { todo: "Beginner policy and how new students are placed." } },
+    {
+      q: "Can we try a class before enrolling?",
+      a: "Yes. Book a tour and we will set up a trial afternoon so your child can meet the teachers and try a class.",
+    },
+    // TODO confirm with owner: camp dates and booking.
+    { q: "What happens on school holidays?", a: { todo: "We run full-day camps during school breaks. Confirm dates and booking." } },
+  ] as readonly { readonly q: string; readonly a: MaybeText }[],
+} as const;
+
+/** A link whose address the owner still has to supply: shown as a placeholder in development, left out in production. */
+export type MaybeLink = { readonly label: string; readonly href: string | null };
+
+export const footer = {
+  description: "Hong Wu Golden Dragon Academy. After school, enrichment and wushu in Sorrento Valley.",
+  motto: [
+    { char: "信", label: "Confidence" },
+    { char: "律", label: "Discipline" },
+    { char: "强", label: "Strength" },
+  ],
+  columns: [
+    {
+      title: "Programs",
+      links: [
+        { label: "After School", href: "/after-school" },
+        { label: "Camps", href: "/camps" },
+        { label: "Martial Arts", href: "/martial-arts" },
+        { label: "Enrichment", href: "/enrichment" },
+        { label: "All classes", href: "/#classes" },
+      ],
+    },
+    {
+      title: "Families",
+      links: [
+        { label: "Book a tour", href: TOUR },
+        { label: "Register online", href: REGISTER },
+        // TODO confirm with owner: the Parent Portal address.
+        { label: "Parent Portal", href: null },
+        { label: "Our teachers", href: "/team" },
+        { label: "Questions", href: `${TOUR}#questions` },
+      ],
+    },
+  ],
+  findUs: "Find us",
+  // TODO confirm with owner: the Instagram account.
+  instagram: { label: "Instagram", href: null },
+  copyright: "\u00a9 2026 HWGD Academy",
+  // TODO confirm with owner: there is no privacy page yet.
+  privacy: { label: "Privacy", href: null },
+  top: "Back to top",
 } as const;

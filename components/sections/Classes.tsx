@@ -1,5 +1,6 @@
 "use client";
 
+import { NextStep } from "@/components/NextStep";
 import Image from "next/image";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { BRUSH_UNDERLINES } from "@/components/brand/brush";
@@ -409,6 +410,7 @@ export function Classes() {
               </div>
             </div>
           </div>
+          <NextStep className="mt-[6vh] !px-0" />
         </div>
       </div>
     </section>

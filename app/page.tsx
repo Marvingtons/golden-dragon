@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import { Entrances } from "@/components/Entrances";
+import { NextStep } from "@/components/NextStep";
 import { Preloader } from "@/components/Preloader";
-import { BrighterGrid } from "@/components/sections/BrighterGrid";
 import { CircleWipe } from "@/components/gold/CircleWipe";
 import { Afternoon } from "@/components/sections/Afternoon";
 import { Classes } from "@/components/sections/Classes";
+import { Closing } from "@/components/sections/Closing";
 import { Hero } from "@/components/sections/Hero";
 import { MeasureScenes } from "@/components/sections/MeasureScenes";
-import { Motto } from "@/components/sections/Motto";
-import { Numbers } from "@/components/sections/Numbers";
-import { PhotoBand } from "@/components/sections/PhotoBand";
-import { Programs } from "@/components/sections/Programs";
+import { Reviews } from "@/components/sections/Reviews";
 import { Statement } from "@/components/sections/Statement";
-import { Visit } from "@/components/sections/Visit";
+import { Teachers } from "@/components/sections/Teachers";
 import { homeMeta } from "@/content/site";
 import { localBusiness } from "@/lib/structured-data";
 
@@ -23,8 +21,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Two pinned scenes: the hero's "brighter" scene and the afternoon clock. Everything else is plain
- * blocks with one shared entrance.
+ * The landing page, in order: the hero (class film), the statement leading into the afternoon
+ * clock (the page's one pinned scene), the class marquee and index, the teachers, what families
+ * say (only once real reviews exist), and the closing block. The footer is the layout's.
  */
 export default function HomePage() {
   return (
@@ -35,19 +34,19 @@ export default function HomePage() {
       />
       <Preloader />
       <Hero />
-      <BrighterGrid />
       {/* The navy of the opening gives way to paper as a circle rising from the bottom. */}
       <CircleWipe under="bg-navy" over="bg-paper">
         <Statement />
       </CircleWipe>
-      <div className="flex flex-col gap-[6vh] pb-edge">
-        <Afternoon />
-        <Numbers />
-        <Programs />
-        <Motto />
+      <div className="flex flex-col gap-[6vh]">
+        <div>
+          <Afternoon />
+          <NextStep className="mt-[5vh]" />
+        </div>
         <Classes />
-        <PhotoBand />
-        <Visit />
+        <Teachers />
+        <Reviews />
+        <Closing />
       </div>
       <Entrances />
       <MeasureScenes />

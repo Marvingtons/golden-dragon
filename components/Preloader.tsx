@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { CustomEase } from "gsap/CustomEase";
 import { BRUSH_PASSES, BRUSH_RING } from "@/components/brand/brush";
 import { Logo } from "@/components/brand/Logo";
@@ -9,16 +9,20 @@ import { GoldGradient } from "@/components/gold/GoldGradient";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { motto } from "@/content/site";
 import { gsap, MOTION, refreshInPageOrder, useGSAP } from "@/lib/motion";
-import { announcePreloaderDone, isPreloading, releasePreloader, SEEN_KEY } from "@/lib/preloader";
+import { announcePreloaderDone, isPreloading, releasePreloader, SEEN_KEY, signalPreloaderDone } from "@/lib/preloader";
 
 gsap.registerPlugin(CustomEase);
 // The prototype's curves (reference/hwgd-preloader-brush.html).
 const POP = CustomEase.create("hwgd-pop", "M0,0 C0.2,1.5 0.4,1 1,1");
 const PAINT = CustomEase.create("hwgd-paint", "M0,0 C0.45,0 0.2,1 1,1");
-const WIPE = CustomEase.create("hwgd-wipe", "M0,0 C0.55,0 0.2,1 1,1");
+const WIPE_EASE = CustomEase.create("hwgd-wipe", "M0,0 C0.55,0 0.2,1 1,1");
 
 /** Seconds from the start. */
 const T = { arcs: [0.16, 0.59, 1.02], pulse: 1.4, exit: 1.98, failSafe: 4.5 };
+/** The first brush pass starts this long after the exit: the moment the hero film starts. */
+const WIPE = 0.16;
+/** The film starts after this long whatever happens, in ms. */
+const FILM_FALLBACK = 6000;
 
 /**
  * The mask line that paints each brushed arc on: a clean arc of the ring's radius (100, centred in
@@ -59,6 +63,17 @@ export function Preloader() {
   const mounted = useRef(false);
   const id = useId().replace(/:/g, "");
   const gradient = `ring-g-${id}`;
+
+  // The hero film's start signal. Skipped preloader (a repeat visit, reduced motion): now. Otherwise
+  // the timeline sends it as the wipe begins, with a fallback in case it never gets there.
+  useEffect(() => {
+    if (!isPreloading()) {
+      signalPreloaderDone();
+      return;
+    }
+    const timer = window.setTimeout(signalPreloaderDone, FILM_FALLBACK);
+    return () => window.clearTimeout(timer);
+  }, []);
   const panelMask = `panel-m-${id}`;
 
   useGSAP(
@@ -102,6 +117,7 @@ export function Preloader() {
           } catch {
             // Storage is blocked: nothing to remember.
           }
+          signalPreloaderDone();
           open();
           unlock();
         };
@@ -151,10 +167,12 @@ export function Preloader() {
         // Then three brush passes wipe the navy away, top, middle, bottom. Each slides in bristle
         // end first, so the leading edge of the wipe is ragged like a real brush.
         panel.querySelectorAll("[data-pass]").forEach((pass, i) => {
-          tl.fromTo(pass, { x: PASS_FROM[i] }, { x: 0, duration: 0.62, ease: WIPE }, t0 + 0.16 + i * 0.14);
+          tl.fromTo(pass, { x: PASS_FROM[i] }, { x: 0, duration: 0.62, ease: WIPE_EASE }, t0 + WIPE + i * 0.14);
         });
         // A last fade clears any slivers the passes leave.
         tl.to(panel, { opacity: 0, duration: 0.16, ease: "none" }, t0 + 0.9);
+        // The hero film starts from its first frame as the first pass sweeps in.
+        tl.call(signalPreloaderDone, undefined, t0 + WIPE);
         tl.call(open, undefined, t0 + 0.33);
         tl.call(finish, undefined, t0 + 1.08);
 
