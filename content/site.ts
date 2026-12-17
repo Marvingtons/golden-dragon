@@ -466,32 +466,45 @@ export const programs = {
 
 export type ClassItem = {
   readonly name: string;
-  /** For the two-language marquee. */
+  /** The Chinese name: the marquee, and the class index's hover. Decorative duplication. */
   readonly zh: string;
+  /** One of `classes.categories`: the index's filter chips are built from these. */
   readonly category: string;
-  /** Hover photo. Classes without one show a flat color. */
+  /** Where the row links: the class's program page. */
+  readonly href: string;
+  /** The class's photo. */
   readonly preview?: string;
+  /** A muted loop in public/clips (no extension), shown in place of the photo where there is one. */
+  readonly clip?: string;
+  /** True while `preview` or `clip` is borrowed from another subject. */
+  readonly standIn?: boolean;
 };
 
 export const classes = {
   ariaLabel: "Twelve classes",
-  // The Chinese class names (`zh`) are for the marquee. confirm translations with client
   marqueeLabel: "Classes in English and Chinese",
-  previewLabel: "Photo",
-  previewSizes: "390px",
+  kicker: "Enrichment",
+  /** The heading: the count, then the noun, then the rest. */
+  title: { one: "class,", many: "classes,", rest: "one afternoon." },
+  allLabel: "All",
+  /** Filter chips, in order. Every item's category must be one of these. */
+  categories: ["Language", "Strategy", "Arts", "Performance", "STEM", "Movement"],
+  // Chinese names (`zh`): confirm translations with client.
+  // Links: movement classes go to Martial Arts, the rest to Enrichment. Confirm with client.
+  // Stand-ins (standIn: true) are borrowed photos and clips until each class has its own.
   items: [
-    { name: "Chinese", zh: "中文", category: "Language", preview: "/img/peek-chinese.jpg" },
-    { name: "Language Arts", zh: "语言艺术", category: "English" },
-    { name: "Chess", zh: "国际象棋", category: "Strategy", preview: "/img/peek-chess.jpg" },
-    { name: "Creative Arts", zh: "创意美术", category: "Art", preview: "/img/peek-art.jpg" },
-    { name: "Acting", zh: "表演", category: "Performance" },
-    { name: "Dance", zh: "舞蹈", category: "Performance", preview: "/img/peek-dance.jpg" },
-    { name: "First Lego League", zh: "乐高机器人", category: "STEM", preview: "/img/peek-lego.jpg" },
-    { name: "Science Studies", zh: "科学探究", category: "STEM", preview: "/img/peek-science.jpg" },
-    { name: "Martial Art", zh: "武术", category: "Movement", preview: "/img/peek-martial.jpg" },
-    { name: "Fitness", zh: "健身", category: "Movement", preview: "/img/peek-fitness.jpg" },
-    { name: "Acrobatics", zh: "杂技", category: "Movement" },
-    { name: "Strength & Conditioning", zh: "力量与体能", category: "Movement" },
+    { name: "Chinese", zh: "中文", category: "Language", href: "/enrichment", preview: "/img/peek-chinese.jpg" },
+    { name: "Language Arts", zh: "语言艺术", category: "Language", href: "/enrichment", preview: "/img/row-homework.jpg", standIn: true },
+    { name: "Chess", zh: "国际象棋", category: "Strategy", href: "/enrichment", preview: "/img/peek-chess.jpg" },
+    { name: "Creative Arts", zh: "创意美术", category: "Arts", href: "/enrichment", preview: "/img/peek-art.jpg", clip: "/clips/clip-art" },
+    { name: "Acting", zh: "表演", category: "Performance", href: "/enrichment", preview: "/clips/clip-play.jpg", clip: "/clips/clip-play", standIn: true },
+    { name: "Dance", zh: "舞蹈", category: "Performance", href: "/enrichment", preview: "/img/peek-dance.jpg" },
+    { name: "First Lego League", zh: "乐高机器人", category: "STEM", href: "/enrichment", preview: "/img/peek-lego.jpg" },
+    { name: "Science Studies", zh: "科学探究", category: "STEM", href: "/enrichment", preview: "/img/peek-science.jpg", clip: "/clips/clip-science" },
+    { name: "Martial Art", zh: "武术", category: "Movement", href: "/martial-arts", preview: "/img/peek-martial.jpg" },
+    { name: "Fitness", zh: "健身", category: "Movement", href: "/martial-arts", preview: "/img/peek-fitness.jpg" },
+    { name: "Acrobatics", zh: "杂技", category: "Movement", href: "/martial-arts", preview: "/clips/clip-movement.jpg", clip: "/clips/clip-movement", standIn: true },
+    { name: "Strength & Conditioning", zh: "力量与体能", category: "Movement", href: "/martial-arts", preview: "/img/peek-fitness.jpg", standIn: true },
   ] as readonly ClassItem[],
 } as const;
 

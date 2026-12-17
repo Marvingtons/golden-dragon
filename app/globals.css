@@ -158,6 +158,35 @@ button.med:hover .med-lab, button.med:focus-visible .med-lab, .med[data-state="a
   .stop-card .seal { width: 36px; }
 }
 
+/* The class marquee and index (components/sections/Classes.tsx). */
+.class-band { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.class-band li { display: inline-flex; align-items: center; padding-right: .34em; transition: color .3s, -webkit-text-stroke-color .3s; }
+.class-band li::after { content: ""; width: .13em; height: .13em; border-radius: 50%; background: var(--gold); margin-left: .34em; }
+.class-band .en { color: color-mix(in srgb, var(--navy) 13%, transparent); }
+.class-band .zh { color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--navy) 34%, transparent); }
+.class-band [data-hot].en { color: var(--navy); }
+.class-band [data-hot].zh { color: var(--gold); -webkit-text-stroke-color: var(--gold); }
+
+.class-row { transition: opacity .6s ease, padding .4s; }
+.class-list[data-has] .class-row:not([data-active]) { opacity: .4; }
+.class-row[data-active] { padding-left: 16px; }
+.class-row .no { transition: color .3s; }
+.class-row[data-active] .no { color: var(--orange); }
+.class-row .roll > span { display: block; transition: transform .5s cubic-bezier(.6, 0, .2, 1); }
+.class-row[data-active] .roll > span { transform: translateY(-100%); }
+.class-row .tag { transition: background-color .3s, color .3s; }
+.class-row[data-active] .tag { background: var(--navy); color: var(--white); }
+.class-row .arrow { opacity: 0; transform: translateX(-10px); transition: transform .4s cubic-bezier(.2, .7, .2, 1), opacity .3s; }
+.class-row[data-active] .arrow { opacity: 1; transform: none; }
+.class-row .stroke { clip-path: inset(0 100% 0 0); transition: clip-path .6s cubic-bezier(.5, 0, .15, 1); }
+.class-row[data-active] .stroke { clip-path: inset(-20% -4% -20% 0); }
+/* Below 860px the active row opens its photo inside the row. */
+.class-row .inline-photo { height: 0; transition: height .5s cubic-bezier(.2, .7, .2, 1), margin-top .5s; }
+@media (max-width: 859px) {
+  .class-list[data-has] .class-row:not([data-active]) { opacity: .55; }
+  .class-row[data-active] .inline-photo { height: 46vw; margin-top: 12px; }
+}
+
 /* The hero scrim (rgba of --navy-deep, which color-mix cannot fade by stop): dense under the copy
    at the bottom left and clear by about 65% across, so the faces on the right stay bright, plus a
    lighter band along the top for the nav. Below 768px the copy spans the width, so it rises from

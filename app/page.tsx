@@ -3,7 +3,6 @@ import { Entrances } from "@/components/Entrances";
 import { Preloader } from "@/components/Preloader";
 import { BrighterGrid } from "@/components/sections/BrighterGrid";
 import { CircleWipe } from "@/components/gold/CircleWipe";
-import { Marquee } from "@/components/sections/Marquee";
 import { Afternoon } from "@/components/sections/Afternoon";
 import { Classes } from "@/components/sections/Classes";
 import { Hero } from "@/components/sections/Hero";
@@ -46,7 +45,6 @@ export default function HomePage() {
         <Numbers />
         <Programs />
         <Motto />
-        <Marquee />
         <Classes />
         <PhotoBand />
         <Visit />
