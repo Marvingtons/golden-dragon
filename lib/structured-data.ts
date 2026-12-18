@@ -1,10 +1,11 @@
-import { business, homeMeta, siteUrl } from "@/content/site";
+import { brandMotto, business, homeMeta, siteUrl } from "@/content/site";
 
 export const localBusiness = {
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   name: business.name,
   alternateName: business.alternateName,
+  slogan: `${brandMotto.line} ${brandMotto.support}`,
   description: homeMeta.description,
   telephone: business.phoneHref.replace("tel:", ""),
   address: {

@@ -11,6 +11,7 @@ import { useLenisRef } from "@/components/SmoothScroll";
 import { nav, programs, type Program } from "@/content/site";
 import { openStatus, type OpenStatus } from "@/lib/hours";
 import { FINE, gsap, IRIS, motionOK, ScrollTrigger, useGSAP } from "@/lib/motion";
+import { heroPhase, onHeroPhase } from "@/lib/nav-gate";
 
 /** The bar's height, and the pill inside it: PILL_TOP from the top, PILL_H tall. */
 const BAR = 84;
@@ -150,7 +151,7 @@ function PanelSlide({
 /**
  * The site nav, one element in two states. At the top of the home page it is a full-width
  * transparent bar over the hero (whose own scrim keeps it readable): white mark, links in the
- * middle, the open-now chip and Register on the right. Further down (and always on the inner pages)
+ * middle, the open-now chip and Try a class on the right. Further down (and always on the inner pages)
  * a glass pill fades and settles in around the same content while the left and right clusters
  * glide in: transforms and opacity only, so nothing reflows. On the home page it changes shape
  * only while the hero photo is still: after the photo reaches its tile on the way down, and once
@@ -158,7 +159,7 @@ function PanelSlide({
  *
  * On a mouse, hovering or focusing a program link grows a panel out of the pill (its clip, title,
  * one line of copy and quick facts); moving to another program link slides the content across.
- * The gold arc under the links marks the section on screen; the thin gold ring around Register
+ * The gold arc under the links marks the section on screen; the thin gold ring around Try a class
  * fills with progress through the page. Below 901px: mark, status dot, and a menu button that
  * opens a full-screen menu through a circle.
  */
@@ -178,7 +179,7 @@ export function Nav() {
   const panel = useRef<HTMLDivElement>(null);
   const slides = useRef<HTMLDivElement>(null);
   const panelLinks = useRef<Record<number, HTMLAnchorElement | null>>({});
-  const register = useRef<HTMLSpanElement>(null);
+  const cta = useRef<HTMLSpanElement>(null);
   const menuEl = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -266,12 +267,15 @@ export function Nav() {
     return () => window.removeEventListener("resize", onResize);
   }, [active]);
 
-  // Scroll: fill the Register ring with page progress, condense the bar, and track which linked
+  // Scroll: fill the button's ring with page progress, condense the bar, and track which linked
   // section is on screen. Runs with reduced motion too: it follows the reader's scrolling.
   useGSAP(
     () => {
-      // The bar condenses by position, with a little hysteresis so it cannot flicker.
+      // On the home page with the hero scene running, the bar condenses going down once the photo
+      // has reached its tile, and opens going up once it is back at rest: never while it moves.
+      // Otherwise it goes by position, with a little hysteresis so it cannot flicker.
       const byPosition = (self: ScrollTrigger) => {
+        if (home && heroPhase() !== null) return;
         const y = self.scroll();
         setScrolled((was) => (self.direction < 0 ? y > CONDENSE - HYSTERESIS && was : y > CONDENSE || (was && y > CONDENSE - HYSTERESIS)));
       };
@@ -280,6 +284,11 @@ export function Nav() {
         byPosition(self);
       };
       ScrollTrigger.create({ start: 0, end: "max", onUpdate: sync, onRefresh: sync });
+      const off = onHeroPhase((p) => {
+        if (!home || p === null) return;
+        if (p === "tile") setScrolled(true);
+        else if (p === "rest") setScrolled(false);
+      });
       setActive(null);
       if (home) {
         const seen = new Set<string>();
@@ -297,6 +306,7 @@ export function Nav() {
           });
         });
       }
+      return off;
     },
     { dependencies: [pathname, home], revertOnUpdate: true },
   );
@@ -338,7 +348,7 @@ export function Nav() {
   useEffect(() => () => window.clearTimeout(openTimer.current), []);
 
   /** Focusable things after link i in the bar, for leaving the panel forward. */
-  const after = (i: number) => links.current[i + 1] ?? register.current?.querySelector("a") ?? null;
+  const after = (i: number) => links.current[i + 1] ?? cta.current?.querySelector("a") ?? null;
 
   const onLinkKey = (e: KeyboardEvent<HTMLAnchorElement>, i: number) => {
     const target = panelLinks.current[i];
@@ -519,7 +529,6 @@ export function Nav() {
         </ul>
         <div data-menu-item className="mt-auto flex flex-wrap gap-3 pt-10">
           <ButtonLink link={nav.cta} />
-          <ButtonLink link={nav.tour} tone="ghost" />
         </div>
       </div>
 
@@ -597,9 +606,9 @@ export function Nav() {
             <span className="sr-only xl:hidden">{status?.text}</span>
           </span>
 
-          {/* Register, with one thin gold ring 3px out that fills with progress through the page.
+          {/* Try a class, with one thin gold ring 3px out that fills with progress through the page.
               Keyboard focus draws a separate solid outline outside the ring. */}
-          <span ref={register} className="relative hidden nav:inline-flex [&_a:focus-visible]:outline-offset-[9px]">
+          <span ref={cta} className="relative hidden nav:inline-flex [&_a:focus-visible]:outline-offset-[9px]">
             <ButtonLink link={nav.cta} size="sm" />
             <PillRing ref={ring} stroke={1.5} className="absolute -left-[4.5px] -top-[4.5px] h-[calc(100%+9px)] w-[calc(100%+9px)]" />
           </span>

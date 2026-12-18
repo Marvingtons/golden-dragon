@@ -219,6 +219,27 @@ button.med:hover .med-lab, button.med:focus-visible .med-lab, .med[data-state="a
   }
 }
 
+/* The hero copy's own scrim, behind the text block and as tall as it is. The film's scrim above is
+   sized to the screen; the copy (motto, support line, paragraph, two buttons, a note) is not, and on
+   short windows and phones it reaches above that scrim. Same colors, and it leaves with the copy. */
+.hero-copy::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: calc(var(--gutter) * -1); bottom: -8vh; top: -150px; width: min(900px, 100vw);
+  background: radial-gradient(100% 100% at 0% 100%, rgba(14, 23, 48, .62) 0%, rgba(14, 23, 48, .55) 60%, rgba(14, 23, 48, 0) 100%);
+}
+@media (max-width: 767px) {
+  .hero-copy::before { top: -110px; width: 100vw; background: linear-gradient(to top, rgba(14, 23, 48, .35) 0%, rgba(14, 23, 48, .62) 55%, rgba(14, 23, 48, .58) 76%, rgba(14, 23, 48, 0) 100%); }
+}
+
+/* The five directions (components/sections/Foundation.tsx). Hovering or focusing a tile draws a
+   short gold line under its name and lays a navy veil over the other three. */
+.direction-name { display: block; width: fit-content; padding-bottom: 3px; background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 2px no-repeat; transition: background-size .35s cubic-bezier(.2, .8, .2, 1); }
+.text-right .direction-name { margin-left: auto; }
+.direction:hover .direction-name, .direction:focus-visible .direction-name { background-size: 100% 2px; }
+.direction-dim { position: absolute; inset: 0; background: var(--navy); opacity: 0; transition: opacity .35s; }
+.directions:has(.direction:hover) .direction:not(:hover) .direction-dim,
+.directions:has(.direction:focus-visible) .direction:not(:focus-visible) .direction-dim { opacity: .4; }
+
 /* The show film band. Faces fill the lower half, so the copy sits top left: navy from the left
    (--navy-deep), and soft navy edges (--navy) top and bottom so the band does not cut hard.
    Measured against every frame of the loop: the side gradient is a little denser than first

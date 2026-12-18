@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { BRUSH_UNDERLINES } from "@/components/brand/brush";
 import { GoldGradient } from "@/components/gold/GoldGradient";
 import { classes, type ClassItem } from "@/content/site";
+import { CLASS_INDEX_ID, groupsFromUrl, onPickClasses } from "@/lib/class-filter";
 import { gsap, IRIS, MOTION, motionOK, RISE, ScrollTrigger, useGSAP } from "@/lib/motion";
 
 const ITEMS = classes.items;
@@ -20,6 +21,10 @@ const BOOST = 0.55;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const narrow = () => typeof window !== "undefined" && matchMedia(NARROW).matches;
+
+/** The classes in the given groups, with their places in the full list. No groups: every class. */
+const inGroups = (groups: readonly string[]) =>
+  ITEMS.map((item, i) => ({ item, i })).filter(({ item }) => !groups.length || groups.includes(item.category));
 
 /** One marquee row: every class, English then Chinese, starting `offset` classes in. */
 const row = (offset: number) =>
@@ -67,7 +72,10 @@ export function Classes() {
   const countEl = useRef<HTMLSpanElement>(null);
   const gradient = `class-g-${useId().replace(/:/g, "")}`;
 
-  const [filter, setFilter] = useState<string>(ALL);
+  /** The categories shown; empty means all. A chip picks one, a link from the hero scene can pick two. */
+  const [filter, setFilter] = useState<readonly string[]>([]);
+  /** The same, for the entrance, which plays later than the render it was set up in. */
+  const filterNow = useRef<readonly string[]>([]);
   const [active, setActive] = useState(0);
   /** Hidden until the entrance has played (with motion); then the first class is active. */
   const [entered, setEntered] = useState(true);
@@ -75,10 +83,7 @@ export function Classes() {
   const wasOpen = useRef<boolean | null>(null);
   const started = useRef(0);
 
-  const visible = useMemo(
-    () => ITEMS.map((item, i) => ({ item, i })).filter(({ item }) => filter === ALL || item.category === filter),
-    [filter],
-  );
+  const visible = useMemo(() => inGroups(filter), [filter]);
   const count = visible.length;
 
   const show = useCallback((i: number) => {
@@ -132,7 +137,7 @@ export function Classes() {
           onEnter: () => {
             gsap.to(rows, { opacity: 1, y: 0, duration: 0.7, ease: RISE, stagger: 0.045, clearProps: "opacity,transform" });
             gsap.to(counter, {
-              n: ITEMS.length,
+              n: inGroups(filterNow.current).length,
               duration: 0.9,
               ease: "power3.out",
               onUpdate: () => {
@@ -140,7 +145,7 @@ export function Classes() {
               },
             });
             setEntered(true);
-            show(0);
+            show(inGroups(filterNow.current)[0]?.i ?? 0);
           },
         });
 
@@ -219,9 +224,10 @@ export function Classes() {
   }, [active, entered]);
 
   // Filtering: the count follows, and the active class moves to the first one still shown.
-  const pick = (category: string) => {
-    setFilter(category);
-    const next = ITEMS.map((item, i) => ({ item, i })).filter(({ item }) => category === ALL || item.category === category);
+  const pick = (groups: readonly string[]) => {
+    setFilter(groups);
+    filterNow.current = groups;
+    const next = inGroups(groups);
     const n = next.length;
     const node = countEl.current;
     if (node) {
@@ -232,6 +238,15 @@ export function Classes() {
     }
     if (!next.some((v) => v.i === active) && next[0]) show(next[0].i);
   };
+
+  // Links that open the index on a group (lib/class-filter.ts): from the address on load, then live.
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  useEffect(() => {
+    const asked = groupsFromUrl(classes.categories);
+    if (asked.length) pickRef.current(asked);
+    return onPickClasses((groups) => pickRef.current(groups));
+  }, []);
 
   const release = () => {
     held.current = false;
@@ -277,7 +292,7 @@ export function Classes() {
       </div>
 
       <div className="px-edge">
-        <div data-index className="rounded-block bg-mist px-[max(16px,calc(var(--gutter)_-_max(12px,1.5vw)))] pb-[10vh] pt-[9vh] text-ink">
+        <div data-index id={CLASS_INDEX_ID} tabIndex={-1} className="rounded-block outline-none bg-mist px-[max(16px,calc(var(--gutter)_-_max(12px,1.5vw)))] pb-[10vh] pt-[9vh] text-ink">
           <div className="mb-[5vh] flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
             <div>
               <p className="lab text-ink/60">{classes.kicker}</p>
@@ -288,17 +303,18 @@ export function Classes() {
                 {count === 1 ? classes.title.one : classes.title.many}
                 <br /> {classes.title.rest}
               </h2>
+              <p className="mt-5 max-w-[26em] text-[clamp(17px,1.4vw,20px)] leading-[1.45] text-ink/80">{classes.line}</p>
             </div>
             <div role="group" aria-label="Filter classes" className="flex flex-wrap gap-2">
               {[ALL, ...classes.categories].map((category) => {
                 const n = category === ALL ? ITEMS.length : ITEMS.filter((item) => item.category === category).length;
-                const on = filter === category;
+                const on = category === ALL ? !filter.length : filter.includes(category);
                 return (
                   <button
                     key={category}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => pick(category)}
+                    onClick={() => pick(category === ALL ? [] : [category])}
                     className={`min-h-[40px] rounded-full border-[1.5px] px-[15px] text-[14px] font-semibold transition-colors duration-200 ${
                       on ? "border-navy bg-navy text-white" : "border-navy/20 text-ink hover:border-navy/50"
                     }`}
@@ -321,7 +337,7 @@ export function Classes() {
             >
               {ITEMS.map((item, i) => {
                 const on = entered && i === active;
-                const shown = filter === ALL || item.category === filter;
+                const shown = !filter.length || filter.includes(item.category);
                 return (
                   <li key={item.name} hidden={!shown} data-row data-i={i} className="border-b-[1.5px] border-navy/[.14]">
                     <a

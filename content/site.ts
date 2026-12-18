@@ -50,14 +50,39 @@ export const business = {
   ],
 } as const;
 
+/**
+ * The school's motto and the subtitle always set directly under it. Shown only through
+ * components/brand/Motto.tsx, so the lockup never drifts; metadata and JSON-LD read it from here too.
+ */
+// TODO confirm with owner: the motto and its subtitle.
+export const brandMotto = {
+  line: "Raise a dragon.",
+  /** The word the gold brush stroke paints under. Must end `line`. */
+  highlight: "dragon.",
+  support: "The foundation for anything they choose to become.",
+} as const;
+
+/** How "wushu" is explained, once, in the sentence where a page first uses it. */
+// TODO confirm with owner: the wording of the explanation.
+export const WUSHU = "wushu, the performance martial art you have seen in kung fu films";
+
+/** The age range, e.g. "5 to 14". Left out of every sentence until the owner supplies it. */
+// TODO confirm with owner: the ages.
+const ages: string | null = null;
+
 /** Set NEXT_PUBLIC_SITE_URL to the live origin for absolute URLs in metadata and JSON-LD. */
 export const siteUrl: string | undefined = process.env.NEXT_PUBLIC_SITE_URL || undefined;
 
 export const homeMeta = {
-  title: "Golden Dragon Afterschool | After school, enrichment, camps and martial arts in San Diego",
+  // TODO confirm with owner: title and description.
+  title: "HWGD Academy | Kids Martial Arts and After School in Sorrento Valley, San Diego",
   titleTemplate: "%s | Golden Dragon Afterschool",
-  description:
-    "School pickup, homework help, enrichment and martial arts in Sorrento Valley, San Diego, until 6:00 PM.",
+  description: `Kids martial arts, homework help and enrichment every afternoon, with school pickup. Confidence, discipline and strength${
+    ages ? ` for ages ${ages}` : ""
+  }. Try a class.`,
+  /** The social preview: its title, and the image's alt text. */
+  ogTitle: `${brandMotto.line} Kids martial arts and after school in San Diego`,
+  ogImageAlt: `${brandMotto.line} ${brandMotto.support} HWGD Academy, San Diego.`,
 } as const;
 
 /** Routes that render a title only for now. */
@@ -77,10 +102,11 @@ export const pages = {
     description:
       "Full-day and half-day camp weeks that mix academics, arts, STEM and sport in Sorrento Valley, San Diego.",
   },
+  // TODO confirm with owner: title, heading and description.
   martialArts: {
-    title: "Martial Arts",
-    description:
-      "Structured, age-appropriate martial arts training for kindergarten to grade 8 in Sorrento Valley, San Diego.",
+    title: "Kids Kung Fu and Wushu Classes in San Diego | HWGD Academy",
+    heading: "Kids martial arts and kung fu",
+    description: `Structured, age-appropriate training in ${WUSHU}, for kindergarten to grade 8 in Sorrento Valley, San Diego.`,
   },
   about: {
     title: "About",
@@ -118,8 +144,7 @@ export const nav = {
     { label: "Enrichment", zh: "兴趣班", href: "/#classes", preview: 3 },
     { label: "Visit", zh: "参观", href: "/#visit" },
   ],
-  cta: { label: "Register", href: REGISTER },
-  tour: { label: "Book a tour", href: TOUR },
+  cta: { label: "Try a class", href: TOUR },
   menu: { open: "Menu", close: "Close" },
   /** The open-now chip, worked out from business.hours in the school's time zone. */
   status: {
@@ -135,21 +160,50 @@ export const nav = {
   brand: Link;
   links: readonly (Link & { zh: string; preview?: number })[];
   cta: Link;
-  tour: Link;
   menu: { open: string; close: string };
   status: Record<string, string>;
 };
 
 export const hero = {
-  headline: ["Busy, safe", "and happy."],
-  /** The word the gold stroke underlines on load. Must appear in `headline`. */
-  highlight: "happy.",
-  body: "School pickup, homework help, enrichment and martial arts in Sorrento Valley, until 6:00 PM.",
-  /** The primary button under the headline. */
-  tour: { label: "Book a tour", href: TOUR },
+  // The headline is the motto lockup (brandMotto).
+  // TODO confirm with owner: the paragraph.
+  body: "Martial arts builds confidence, discipline and strength. Homework help and enrichment build the rest. Every afternoon in Sorrento Valley.",
+  primary: { label: "Try a class", href: TOUR },
+  /** Scrolls to the afternoon clock. */
+  secondary: { label: "See the afternoon", href: "#afternoon" },
+  // TODO confirm with owner: the line under the buttons.
+  note: "We pick up from school. No experience needed. Every family is welcome.",
 } as const;
 
-/** The motto shown one word per arc in the preloader, and as the motto section's panels. The Chinese words are outlined SVGs. */
+export type Direction = {
+  readonly label: string;
+  readonly line: string;
+  /** The tile's place on desktop; the hero film itself becomes the upper-right tile. */
+  readonly slot: "upper-left" | "lower-left" | "lower-right" | "circle";
+  /** A muted loop in public/clips (no extension), or one of the films in lib/media.ts. */
+  readonly media: { readonly clip: string; readonly position?: string } | { readonly film: "class" | "show" };
+  /** The class index groups (classes.categories) this tile opens. */
+  readonly groups: readonly string[];
+};
+
+/** "One foundation. Five directions.": the pinned scene after the hero. */
+// TODO confirm with owner: the headline, the line and the five labels.
+export const foundation = {
+  headline: ["One foundation.", "Five directions."],
+  /** The word the gold stroke paints under at the end of the scene. Must appear in `headline`. */
+  highlight: "directions.",
+  line: "Martial arts builds the base. Your child decides where it goes.",
+  /** The hero film's tile. Not a link. */
+  heroTile: { label: "Character", line: "Showing up, every day" },
+  tiles: [
+    { label: "Body", line: "Wushu and gymnastics", slot: "upper-left", media: { clip: "/clips/clip-movement" }, groups: ["Movement"] },
+    { label: "Mind", line: "Homework, math and robotics", slot: "lower-left", media: { clip: "/clips/clip-homework" }, groups: ["STEM"] },
+    { label: "Stage", line: "Performance and competition", slot: "lower-right", media: { film: "show" }, groups: ["Performance"] },
+    { label: "Craft", line: "Art and Chinese", slot: "circle", media: { clip: "/clips/clip-art", position: "100% 50%" }, groups: ["Arts", "Language"] },
+  ] as readonly Direction[],
+} as const;
+
+/** The three words shown one per arc in the preloader. The Chinese words are outlined SVGs. */
 export const motto = [
   { word: "confidence", label: "CONFIDENCE" },
   { word: "discipline", label: "DISCIPLINE" },
@@ -183,16 +237,17 @@ const clockLabel = (t: string) => {
 export const statement = {
   ariaLabel: "What we do",
   kicker: "Every school day",
-  /** One sentence. Read whole by assistive tech; the reveal lights it word by word. */
+  /** Read whole by assistive tech; the reveal lights it word by word. */
+  // TODO confirm with owner
   sentence:
-    "We collect your child from school, finish the homework and fill what is left with things worth talking about at dinner.",
-  /** A small photo opens inside the sentence after each of these words. Decorative: empty alt. */
+    "We collect your child from school. Homework comes first. Then training, art, robotics or Chinese. They go home tired, proud and a little stronger.",
+  /** A small photo opens inside the text after each of these words. Decorative: empty alt. */
   pills: [
-    { after: "school,", src: "/img/row-pickup.jpg", position: "80% center" },
-    { after: "homework", src: "/img/row-homework.jpg", position: "center" },
+    { after: "school.", src: "/img/row-pickup.jpg", position: "80% center" },
+    { after: "Homework", src: "/img/row-homework.jpg", position: "center" },
   ],
   /** The closing phrase, painted with a brush stroke as the reveal ends. Must end `sentence`. */
-  mark: "talking about at dinner.",
+  mark: "a little stronger.",
   /** Under the sentence once it has been read. `lead` is set bold. */
   facts: [
     { lead: "Pickup", rest: "from school" },
@@ -275,7 +330,7 @@ export const afternoon = {
       body: "Martial arts, acrobatics, dance and conditioning, then parent pickup before 6:00 PM.",
       photo: {
         src: "/img/row-movement.jpg",
-        alt: "Three girls in wushu competition uniforms",
+        alt: "Three girls in martial arts competition uniforms",
         label: "Photo",
         shot: "Martial arts floor, the whole line mid-form",
         tone: "clay",
@@ -412,6 +467,8 @@ export const classes = {
   kicker: "Enrichment",
   /** The heading: the count, then the noun, then the rest. */
   title: { one: "class,", many: "classes,", rest: "one afternoon." },
+  // TODO confirm with owner
+  line: "Martial arts is the foundation. Everything else builds on it.",
   allLabel: "All",
   /** Filter chips, in order. Every item's category must be one of these. */
   categories: ["Language", "Strategy", "Arts", "Performance", "STEM", "Movement"],
@@ -467,8 +524,10 @@ export const visit = {
   title: ["Come see", "an afternoon."],
   /** The word the brush stroke paints under. Must end `title`. */
   highlight: "afternoon.",
+  // TODO confirm with owner: no experience needed, and taught in English.
+  welcome: "No experience needed. Classes are taught in English. Every family is welcome.",
   body: "We collect your child from school, get homework done, and fill the rest of the afternoon with something worth staying for. Open every day until six.",
-  tour: { label: "Book a tour", href: TOUR },
+  primary: { label: "Try a class", href: TOUR },
   register: { label: "Register online", href: REGISTER },
   /** The week chart's scale, 9 AM to 6 PM. */
   scale: { from: "09:00", to: "18:00", ticks: ["9 AM", "NOON", "3 PM", "6 PM"] },
@@ -518,7 +577,7 @@ export const questions = {
     // TODO confirm with owner
     { q: "Is homework really finished before I arrive?", a: { todo: "How homework hour works and what happens if it is not finished." } },
     // TODO confirm with owner
-    { q: "Does my child need wushu experience?", a: { todo: "Beginner policy and how new students are placed." } },
+    { q: "Does my child need martial arts experience?", a: { todo: "Beginner policy and how new students are placed." } },
     {
       q: "Can we try a class before enrolling?",
       a: "Yes. Book a tour and we will set up a trial afternoon so your child can meet the teachers and try a class.",
@@ -529,11 +588,11 @@ export const questions = {
 } as const;
 
 /** A link whose address the owner still has to supply: shown as a placeholder in development, left out in production. */
-export type MaybeLink = { readonly label: string; readonly href: string | null };
+export type MaybeLink = { readonly label: string; readonly href: string | null; readonly small?: boolean };
 
 export const footer = {
-  description: "Hong Wu Golden Dragon Academy. After school, enrichment and wushu in Sorrento Valley.",
-  motto: [
+  /** The three red seals. The motto lockup sits under them. */
+  seals: [
     { char: "信", label: "Confidence" },
     { char: "律", label: "Discipline" },
     { char: "强", label: "Strength" },
@@ -553,7 +612,7 @@ export const footer = {
       title: "Families",
       links: [
         { label: "Book a tour", href: TOUR },
-        { label: "Register online", href: REGISTER },
+        { label: "Register", href: REGISTER, small: true },
         // TODO confirm with owner: the Parent Portal address.
         { label: "Parent Portal", href: null },
         { label: "Our teachers", href: "/team" },

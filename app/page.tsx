@@ -6,24 +6,34 @@ import { CircleWipe } from "@/components/gold/CircleWipe";
 import { Afternoon } from "@/components/sections/Afternoon";
 import { Classes } from "@/components/sections/Classes";
 import { Closing } from "@/components/sections/Closing";
+import { FoundationGrid } from "@/components/sections/FoundationGrid";
 import { Hero } from "@/components/sections/Hero";
 import { MeasureScenes } from "@/components/sections/MeasureScenes";
 import { Reviews } from "@/components/sections/Reviews";
 import { StageBand } from "@/components/sections/StageBand";
 import { Statement } from "@/components/sections/Statement";
 import { Teachers } from "@/components/sections/Teachers";
-import { homeMeta } from "@/content/site";
+import { business, homeMeta } from "@/content/site";
 import { localBusiness } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
   title: { absolute: homeMeta.title },
   description: homeMeta.description,
   alternates: { canonical: "/" },
+  // Replaces the layout's openGraph as a whole, so the shared fields are repeated.
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: business.alternateName,
+    title: homeMeta.ogTitle,
+    description: homeMeta.description,
+  },
 };
 
 /**
- * The landing page, in order: the hero (class film), the statement leading into the afternoon
- * clock (the page's one pinned scene), the class marquee and index, the stage film band, the teachers, what families
+ * The landing page, in order: the hero (class film) and its pinned five-tile scene, the statement
+ * (which scrolls normally, a rest between the two pins), the afternoon clock (the second and last
+ * pinned scene), the class marquee and index, the stage film band, the teachers, what families
  * say (only once real reviews exist), and the closing block. The footer is the layout's.
  */
 export default function HomePage() {
@@ -35,6 +45,7 @@ export default function HomePage() {
       />
       <Preloader />
       <Hero />
+      <FoundationGrid />
       {/* The navy of the opening gives way to paper as a circle rising from the bottom. */}
       <CircleWipe under="bg-navy" over="bg-paper">
         <Statement />

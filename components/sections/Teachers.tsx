@@ -56,7 +56,7 @@ export function ThreeWords() {
 
 /**
  * The teachers (landing page): the founder stage beside the headline (a gold brush stroke sweeps in
- * under "done it."), her lede, path and numbers; then the three words, and one link to the whole
+ * under "done it."), her lede, path and numbers; then what the motto means, the three words, and one link to the whole
  * team. Paper, with a rounded top edge.
  */
 export function Teachers() {
@@ -89,7 +89,18 @@ export function Teachers() {
     >
       <FounderStage />
 
-      <div className="relative mt-[clamp(40px,6vh,70px)]">
+      {/* What the motto means, with the saying it comes from set small beside it. */}
+      <div data-reveal className="relative mt-[clamp(40px,6vh,70px)] grid items-center gap-x-[clamp(32px,6vw,100px)] gap-y-7 nav:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+        <p className="max-w-[30em] text-[clamp(19px,1.65vw,25px)] font-medium leading-[1.45] tracking-[-.012em]">{t.wish.body}</p>
+        <p className="border-l border-navy/15 pl-6 text-ink/70">
+          <span lang="zh-Hans" className="block text-[26px] leading-[1.3] tracking-[.12em]">
+            {t.wish.saying}
+          </span>
+          <span className="mt-1.5 block text-[14px] leading-[1.45]">{t.wish.caption}</span>
+        </p>
+      </div>
+
+      <div className="relative mt-[clamp(48px,8vh,90px)]">
         <ThreeWords />
       </div>
 

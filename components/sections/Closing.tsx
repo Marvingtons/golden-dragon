@@ -91,11 +91,14 @@ export function Closing() {
               </span>
               <HeroUnderline stroke={2} />
             </h2>
-            <p data-reveal className="mb-[26px] mt-[22px] max-w-[26em] text-[clamp(17px,1.5vw,21px)] leading-[1.5] text-white/85">
+            <p data-reveal className="mt-[clamp(34px,3vw,46px)] max-w-[26em] text-[clamp(17px,1.5vw,21px)] font-semibold leading-[1.5]">
+              {visit.welcome}
+            </p>
+            <p data-reveal className="mb-[26px] mt-[12px] max-w-[26em] text-[clamp(17px,1.5vw,21px)] leading-[1.5] text-white/85">
               {visit.body}
             </p>
             <div data-reveal className="flex flex-wrap gap-3">
-              <ButtonLink link={visit.tour} />
+              <ButtonLink link={visit.primary} />
               <ButtonLink link={visit.register} tone="ghost" />
             </div>
           </div>

@@ -30,11 +30,11 @@ function Pill({ src, position }: { src: string; position: string }) {
 }
 
 /**
- * "We collect your child from school..." One sentence, lit word by word as it scrolls up the
- * screen, from 16% of the ink to full. Small photos open inside it after "school," and "homework"
+ * "We collect your child from school..." A few short sentences, lit word by word as it scrolls up the
+ * screen, from 16% of the ink to full. Small photos open inside it after "school." and "Homework"
  * as the reveal reaches them, a brush stroke is painted under the closing phrase as the reveal
  * ends, and three facts rise under it once it is read. Not pinned: the afternoon clock is the
- * page's one pinned section after the hero. Without motion everything is simply there.
+ * page's next pinned section after the hero. Without motion everything is simply there.
  */
 export function Statement() {
   const root = useRef<HTMLElement>(null);

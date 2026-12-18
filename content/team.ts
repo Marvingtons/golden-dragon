@@ -7,6 +7,8 @@
  * teacher's facts.
  */
 
+import { WUSHU } from "@/content/site";
+
 export type TeamTag = "wushu" | "stem" | "chinese" | "art";
 
 export const teamFilters: readonly { readonly id: TeamTag | "all"; readonly label: string }[] = [
@@ -42,7 +44,7 @@ export const founder = {
   /** The character stamped on the portrait's corner. */
   seal: "武",
   // From team.json bio_draft.
-  lede: "Ms. Huang founded Hong Wu Kung Fu Taichi Academy and runs Golden Dragon After School. A former professional wushu athlete from China who taught the sport at Ningbo University, she has been teaching in the U.S. since 2005.",
+  lede: `Ms. Huang founded Hong Wu Kung Fu Taichi Academy and runs Golden Dragon After School. In China she was a professional athlete in ${WUSHU}, and taught it at Ningbo University. She has been teaching in the U.S. since 2005.`,
   // From team.json facts.
   path: [
     { title: "Athlete", body: "Professional wushu athlete in China" },
@@ -57,6 +59,13 @@ export const teachersSection = {
   kicker: ["The teachers", "Who your child learns from"],
   title: "Taught by people who have",
   highlight: "done it.",
+  /** Between the founder and the three words: the meaning behind the motto. */
+  // TODO confirm with owner: the paragraph, the saying and its caption.
+  wish: {
+    body: "In Chinese, parents wish for their child to become a dragon: strong, capable, ready to rise. Ms. Huang has been helping children do that since 2005.",
+    saying: "望子成龙",
+    caption: "wàng zǐ chéng lóng: to hope your child becomes a dragon",
+  },
   wordsTitle: "The three words she built the school on",
   more: { label: "Meet the whole team", href: "/team" },
 } as const;
@@ -221,7 +230,7 @@ export const team: readonly Teacher[] = [
 /** The landing page's founder stage (components/team/FounderStage.tsx). */
 export const founderStage = {
   /** The landing page's lede, from the founder demo. /team keeps `founder.lede`. */
-  lede: "Before she opened a school, Ms. Huang competed as a professional wushu athlete in China and taught the sport at Ningbo University. Everything here is built on what that training taught her.",
+  lede: `Before she opened a school, Ms. Huang competed in China as a professional athlete in ${WUSHU}, and taught it at Ningbo University. Everything here is built on what that training taught her.`,
   stats: [
     { value: 2005, from: 1980, suffix: "", label: "Teaching in the U.S. since" },
     // TODO confirm with owner: the number of teachers. It is this file: the wall plus the founder.

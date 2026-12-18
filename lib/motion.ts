@@ -15,7 +15,7 @@ export const MOTION = "(prefers-reduced-motion: no-preference)";
 export const WIDE = `(min-width: 801px) and ${MOTION}`;
 /** The signature sections switch to their desktop layouts here. Matches Tailwind's `md`. */
 export const DESK = "(min-width: 768px)";
-/** The two pinned scenes (the "brighter" scene and the afternoon clock) pin from 768px up, with motion. */
+/** The two pinned scenes (the five-tile scene after the hero and the afternoon clock) pin from 768px up, with motion. */
 export const PIN = `${DESK} and ${MOTION}`;
 export const CLOCK = PIN;
 /** A mouse or trackpad: hover previews only run here. */

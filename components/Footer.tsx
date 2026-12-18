@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { HanziFill } from "@/components/brand/Hanzi";
 import { Logo } from "@/components/brand/Logo";
+import { Motto } from "@/components/brand/Motto";
 import { PendingText, SHOW_PENDING } from "@/components/Pending";
 import { useLenisRef } from "@/components/SmoothScroll";
 import { business, footer, type MaybeLink } from "@/content/site";
@@ -17,7 +18,7 @@ function FootLink({ link, external = false }: { link: MaybeLink; external?: bool
   if (link.href === null) return SHOW_PENDING ? <span className="mb-[9px] block text-[15.5px]"><PendingText item={{ todo: `${link.label}: address to confirm` }} /></span> : null;
   const out = external || /^https?:/.test(link.href);
   return (
-    <a href={link.href} className={`mb-[9px] ${linkClass}`} {...(out ? { target: "_blank", rel: "noopener" } : {})}>
+    <a href={link.href} className={`mb-[9px] ${linkClass} ${link.small ? "!text-[13.5px]" : ""}`} {...(out ? { target: "_blank", rel: "noopener" } : {})}>
       {link.label}
     </a>
   );
@@ -25,7 +26,7 @@ function FootLink({ link, external = false }: { link: MaybeLink; external?: bool
 
 /**
  * The footer: deep navy with a rounded top. The HWGD mark with three red seals (信 律 强) stamping
- * in beside the motto, the link columns, the address, phone, email and hours (from business.hours),
+ * in over the motto lockup, the link columns, the address, phone, email and hours (from business.hours),
  * then a giant faint mark cropped by the bottom edge under the bottom bar.
  */
 export function Footer() {
@@ -69,7 +70,7 @@ export function Footer() {
             <Logo variant="mark" tone="white" decorative className="w-full" />
           </a>
           <ul className="mt-[26px] flex flex-wrap gap-4">
-            {footer.motto.map((m) => (
+            {footer.seals.map((m) => (
               <li key={m.char} className="flex items-center gap-[9px] text-[11px] uppercase tracking-[.24em] text-white/80">
                 <span data-stamp className="grid size-[28px] place-items-center rounded-[6px] bg-[var(--seal)] text-white">
                   <HanziFill char={m.char} className="size-[70%]" />
@@ -78,7 +79,7 @@ export function Footer() {
               </li>
             ))}
           </ul>
-          <p className="mt-[22px] max-w-[24em] text-[15px] leading-[1.5] text-white/70">{footer.description}</p>
+          <Motto size="sm" className="mt-[30px]" />
         </div>
 
         {footer.columns.map((col) => (
